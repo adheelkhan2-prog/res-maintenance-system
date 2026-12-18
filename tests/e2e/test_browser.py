@@ -100,7 +100,7 @@ def test_full_journey(live_server, chromium_browser):
     page.fill("#password", "Strong1Pass")
     page.fill("#confirm", "Strong1Pass")
     page.click("form button[type=submit]")
-    expect(page.locator("h1")).to_contain_text("Hi Amahle")
+    expect(page.locator("h1")).to_contain_text("Sawubona, Amahle")
 
     # 2. report a fault with a photo
     photo = tmp / "drain.png"

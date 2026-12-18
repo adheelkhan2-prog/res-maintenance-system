@@ -4,7 +4,7 @@
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
   <div>
-    <h1 class="h3 mb-0">Hi {{ current_user.first_name }}</h1>
+    <h1 class="page-title">Sawubona, {{ current_user.first_name }}</h1>
     <p class="text-body-secondary mb-0">{% if current_user.room %}{{ current_user.room.label }}{% else %}<a href="{{ url_for('main.profile') }}">Add your room to your profile</a>{% endif %}</p>
   </div>
   <a class="btn btn-primary btn-lg" href="{{ url_for('tickets.new') }}"><i class="bi bi-plus-lg me-1"></i>Report a fault</a>
@@ -81,7 +81,12 @@
       <div class="card-header"><h2 class="h6 mb-0">What counts as an emergency?</h2></div>
       <div class="card-body small">
         <p>Flooding, sparks or burning smells, a door or window that won't lock, no water at all. Emergencies go straight to a technician and must be fixed within 4 hours.</p>
-        <p class="mb-0 text-body-secondary">If anyone is in danger, call campus security first.</p>
+        <p class="mb-2 text-body-secondary">If anyone is in danger, call campus security first, then:</p>
+        <ul class="emergency-numbers list-unstyled mb-0">
+          <li><span>Police (SAPS)</span><strong>10111</strong></li>
+          <li><span>Ambulance and fire</span><strong>10177</strong></li>
+          <li><span>From any cellphone</span><strong>112</strong></li>
+        </ul>
       </div>
     </div>
   </div>

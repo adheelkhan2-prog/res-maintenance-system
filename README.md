@@ -25,6 +25,8 @@ every repair.
 - Warned when the same fault is already open in their room, so duplicates are not logged.
 - Follow progress on a timeline, message the technician, confirm the fix and rate it, or re-open it if it is not fixed.
 - In-app and email notifications on every change.
+- Made for South African residences: load-shedding and municipal water notices, SAPS / ambulance emergency numbers,
+  SA phone numbers and student numbers, rand amounts and times in SAST.
 
 **Technicians**
 - A job queue sorted by deadline, with overdue jobs flagged.
@@ -61,7 +63,8 @@ Deadlines by urgency: emergency 4 hours, high 24 hours, medium 3 days, low 7 day
 
 ## Tech stack
 
-- **Front end:** HTML5, CSS3, JavaScript, Bootstrap 5, Bootstrap Icons, Chart.js (all served locally, no CDN).
+- **Front end:** HTML5, CSS3, JavaScript, Bootstrap 5, Bootstrap Icons, Chart.js and the Plus Jakarta Sans font (all served
+  locally, no CDN).
 - **Back end:** Python 3.12, Flask (application factory and blueprints), Flask-SQLAlchemy, Flask-Login,
   Flask-WTF, Flask-Bcrypt.
 - **Database:** PostgreSQL in production, SQLite for development and tests. Normalised schema with primary
@@ -153,5 +156,5 @@ docs/                proposal, architecture, database, API, security, testing, d
 
 ## Licence
 
-MIT. See `LICENSE`. Bootstrap, Bootstrap Icons and Chart.js are MIT licensed; their licences are in
-`resfix/static/vendor`.
+MIT. See `LICENSE`. Bootstrap, Bootstrap Icons and Chart.js are MIT licensed, and the Plus Jakarta Sans font is
+under the SIL Open Font License; their licences are in `resfix/static/vendor`.

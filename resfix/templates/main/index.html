@@ -4,24 +4,25 @@
 {% block content %}
 <section class="hero">
   <div class="container-xl py-5">
-    <div class="row align-items-center g-5 py-lg-4">
+    <div class="row align-items-center g-4 g-lg-5 py-lg-5">
       <div class="col-lg-6">
-        <p class="eyebrow">Res/Room Maintenance Request System</p>
-        <h1 class="display-5 fw-bold lh-sm mb-3">Report it once.<br>Watch it get fixed.</h1>
-        <p class="lead text-body-secondary mb-4">A leaking tap, a door that won't lock, no hot water: log it in under a minute,
-          follow every step until it's fixed, and know exactly who is working on it. No more lost forms or WhatsApp messages.</p>
+        <h1 class="hero-title mb-3">Report it once.<br><span>Watch it get fixed.</span></h1>
+        <p class="hero-lead mb-4">A leaking geyser, a door that won't lock, no power after load-shedding: log it in under a
+          minute, follow every step until it's fixed, and know exactly who is working on it. No more lost forms or
+          WhatsApp messages.</p>
         <div class="d-flex flex-wrap gap-2">
-          <a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}">Create a resident account</a>
-          <a class="btn btn-outline-secondary btn-lg" href="{{ url_for('auth.login') }}">Sign in</a>
+          <a class="btn btn-accent btn-lg" href="{{ url_for('auth.register') }}">Create a resident account</a>
+          <a class="btn btn-outline-light btn-lg" href="{{ url_for('auth.login') }}">Sign in</a>
         </div>
+        <p class="hero-note mt-4 mb-0"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>Built for university residences in Durban, South Africa</p>
       </div>
       <div class="col-lg-6">
-        <div class="hero-card card shadow">
-          <div class="card-body">
+        <div class="hero-card card">
+          <div class="card-body p-4">
             <div class="d-flex justify-content-between align-items-start mb-2">
               <div>
                 <div class="small text-body-secondary">MR-2026-00142</div>
-                <div class="fw-semibold">Shower drain blocked</div>
+                <div class="fw-bold fs-5">Shower drain blocked</div>
                 <div class="small text-body-secondary">Berea Heights: Block B, Room B204</div>
               </div>
               <span class="badge status-badge status-in_progress">In progress</span>
@@ -39,24 +40,33 @@
   </div>
 </section>
 
-<section class="container-xl py-5">
-  <div class="row g-4">
-    {% for icon, title, text in [
-      ('lightning', 'Fast to report', 'Pick a category, describe the fault, add a photo. Your room is filled in for you.'),
-      ('signpost-split', 'Always know the status', 'A live timeline, messages with the technician, and an email at every step.'),
-      ('alarm', 'Deadlines that count', 'Every request gets a due date from its urgency. Emergencies go straight to a technician.'),
-      ('clipboard-data', 'Oversight for management', 'Dashboards, overdue alerts, technician workload, repeat-fault hotspots and CSV records.'),
-      ('star', 'Feedback after every fix', 'Residents confirm the fix and rate the service, or re-open it if it is not fixed.'),
-      ('shield-lock', 'Private by design', 'POPIA-aligned: you can download or delete your data, and staff see only what they need.')
-    ] %}
-    <div class="col-md-6 col-lg-4">
-      <div class="feature h-100">
-        <div class="feature-icon"><i class="bi bi-{{ icon }}"></i></div>
-        <h2 class="h5 mt-3">{{ title }}</h2>
-        <p class="text-body-secondary mb-0">{{ text }}</p>
-      </div>
+<section class="container-xl py-5 my-lg-3">
+  <div class="row g-4 g-lg-5">
+    <div class="col-lg-4">
+      <h2 class="h1 mb-3">Everything the res office needs, nothing it doesn't.</h2>
+      <p class="text-body-secondary mb-0">Residents, technicians and the residence office work from the same request, so
+        nothing gets lost between a WhatsApp message and a clipboard.</p>
     </div>
-    {% endfor %}
+    <div class="col-lg-8">
+      <ul class="feature-list list-unstyled mb-0">
+        {% for icon, title, text in [
+          ('lightning', 'Fast to report', 'Pick a category, describe the fault, add a photo. Your room is filled in for you.'),
+          ('signpost-split', 'Always know the status', 'A live timeline, messages with the technician, and an email at every step.'),
+          ('alarm', 'Deadlines that count', 'Every request gets a due date from its urgency. Emergencies go straight to a technician.'),
+          ('clipboard-data', 'Oversight for management', 'Dashboards, overdue alerts, technician workload, repeat-fault hotspots and CSV records.'),
+          ('star', 'Feedback after every fix', 'Residents confirm the fix and rate the service, or re-open it if it is not fixed.'),
+          ('shield-lock', 'POPIA by design', 'Download or delete your data at any time, and staff see only what they need.')
+        ] %}
+        <li class="feature">
+          <span class="feature-icon" aria-hidden="true"><i class="bi bi-{{ icon }}"></i></span>
+          <div>
+            <h3 class="h6 mb-1">{{ title }}</h3>
+            <p class="text-body-secondary mb-0">{{ text }}</p>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
   </div>
 </section>
 
@@ -65,7 +75,7 @@
     <h2 class="h3 text-center mb-4">How it works</h2>
     <div class="row g-4 text-center">
       {% for n, t, d in [(1,'Report','Log the fault with a photo and how urgent it is.'),(2,'Assign','The res office assigns the right technician.'),(3,'Fix','The technician updates you as the work happens.'),(4,'Confirm','You confirm the fix and rate the service.')] %}
-      <div class="col-6 col-md-3"><div class="step-num">{{ n }}</div><div class="fw-semibold mt-2">{{ t }}</div><div class="small text-body-secondary">{{ d }}</div></div>
+      <div class="col-6 col-md-3 step"><div class="step-num">{{ n }}</div><div class="fw-semibold mt-2">{{ t }}</div><div class="small text-body-secondary">{{ d }}</div></div>
       {% endfor %}
     </div>
   </div>

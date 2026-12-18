@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-bs-theme="light">
+<html lang="en-ZA" data-bs-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -107,15 +107,17 @@
 
 <main id="main" class="{% block main_class %}container-xl py-4{% endblock %}">
   {% if current_user.is_authenticated and current_announcements and request.endpoint in ('main.dashboard', 'tech.jobs', 'admin.dashboard') %}
+    <div class="announcements">
     {% for a in current_announcements %}
     <div class="alert alert-{{ a.level }} announcement d-flex gap-3" role="status">
-      <i class="bi {{ 'bi-exclamation-octagon' if a.level == 'danger' else 'bi-megaphone' }} fs-5"></i>
+      <span class="announcement-icon" aria-hidden="true"><i class="bi {{ 'bi-exclamation-octagon' if a.level == 'danger' else 'bi-megaphone' }}"></i></span>
       <div>
         <strong>{{ a.title }}</strong>{% if a.residence %} <span class="small">· {{ a.residence.name }}</span>{% endif %}
         <div class="small">{{ a.body }}</div>
       </div>
     </div>
     {% endfor %}
+    </div>
   {% endif %}
 
   {% with messages = get_flashed_messages(with_categories=true) %}
@@ -136,7 +138,7 @@
 
 <footer class="app-footer py-4 mt-auto">
   <div class="container-xl d-flex flex-wrap gap-3 justify-content-between small text-body-secondary">
-    <span>&copy; {{ now_year }} ResFix · Res/Room Maintenance Request System</span>
+    <span>&copy; {{ now_year }} ResFix · Res/Room Maintenance Request System · Durban, South Africa · Times in SAST</span>
     <span class="d-flex gap-3">
       <a href="{{ url_for('main.help_page') }}">Help</a>
       <a href="{{ url_for('main.privacy') }}">Privacy (POPIA)</a>

@@ -34,7 +34,7 @@ DEMO_PASSWORD = "Password123"
 
 CATEGORIES = [
     ("Plumbing", "droplet", "Leaks, blocked drains, toilets, taps, showers"),
-    ("Electrical", "lightning-charge", "Lights, plugs, switches, tripping power"),
+    ("Electrical", "lightning-charge", "Lights, plugs, switches, power tripping or not back after load-shedding"),
     ("Hot water / geyser", "thermometer-high", "No hot water, geyser leaks"),
     ("Doors, locks & keys", "key", "Doors that won't lock, broken handles, lost keys"),
     ("Windows & glass", "window", "Broken panes, latches, burglar bars"),
@@ -75,7 +75,9 @@ FAULTS = {
                  ("Leaking tap in basin", "The cold tap drips constantly even when closed tightly.")],
     "Electrical": [("Ceiling light not working", "The main light stopped working; new bulb didn't help."),
                    ("Plug point sparks", "The plug next to the desk sparks when a charger is plugged in."),
-                   ("Power trips at night", "The room's power trips every evening when the heater is on.")],
+                   ("Power trips at night", "The room's power trips every evening when the heater is on."),
+                   ("Power not back after load-shedding",
+                    "Load-shedding ended at 20:30 but our floor still has no power; the rest of the block is fine.")],
     "Hot water / geyser": [("No hot water", "There has been no hot water in the showers on our floor since Monday."),
                            ("Geyser leaking", "Water is dripping from the ceiling below the geyser cupboard.")],
     "Doors, locks & keys": [("Door won't lock", "The room door lock is jammed and the door can't be locked."),
@@ -267,8 +269,8 @@ def seed(rng=None):
 
     db.session.add(Announcement(
         title="Planned water shutdown, Berea Heights Block B",
-        body="Water will be off on Saturday from 08:00 to 12:00 while the main valve is replaced. "
-             "Please fill bottles the night before.",
+        body="eThekwini Water will switch off the supply on Saturday from 08:00 to 12:00 while the main valve is "
+             "replaced. Please fill bottles the night before.",
         level="warning", residence=Residence.query.filter_by(code="BER").first(), author=admin,
         starts_at=now - timedelta(days=1), ends_at=now + timedelta(days=6)))
     db.session.add(Announcement(
@@ -276,6 +278,11 @@ def seed(rng=None):
         body="All maintenance faults must be logged on ResFix so they can be tracked. Emergencies (flooding, "
              "sparks, broken locks) are sent to a technician immediately.",
         level="info", author=admin, starts_at=now - timedelta(days=3), ends_at=now + timedelta(days=30)))
+    db.session.add(Announcement(
+        title="Load-shedding: switch off heaters and kettles",
+        body="When Eskom load-shedding ends, switch on one appliance at a time so the block's breakers don't trip. "
+             "If your room still has no power 30 minutes after power returns, report it under Electrical.",
+        level="info", author=admin, starts_at=now - timedelta(days=2), ends_at=now + timedelta(days=14)))
     db.session.flush()
     # set "last updated" from the history (onupdate would otherwise stamp every row with now)
     db.session.execute(sa_update(MaintenanceRequest).values(updated_at=func.coalesce(
