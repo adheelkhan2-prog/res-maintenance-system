@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ResFix: report, track and manage residence maintenance requests.">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}ResFix{% endblock %} · ResFix</title>
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<a class="visually-hidden-focusable skip-link" href="#main">Skip to content</a>
+
+<nav class="navbar navbar-expand-lg app-nav sticky-top" aria-label="Main">
+  <div class="container-xl">
+    <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url_for('main.index') }}">
+      <span class="brand-mark" aria-hidden="true"><i class="bi bi-tools"></i></span>
+      <span class="fw-bold">ResFix</span>
+    </a>
+    {% if current_user.is_authenticated %}
+    <div class="d-flex align-items-center gap-1 order-lg-last">
+      <div class="dropdown">
+        <button class="btn btn-icon position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+                aria-label="Notifications" id="notif-button" data-feed="{{ url_for('api.notifications') }}">
+          <i class="bi bi-bell"></i>
+          {% set unread = current_user.unread_count %}
+          <span class="badge rounded-pill bg-danger notif-badge {% if not unread %}d-none{% endif %}" id="notif-count">{{ unread }}</span>
+        </button>
+        <div class="dropdown-menu dropdown-menu-end notif-menu p-0 shadow">
+          <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+            <strong>Notifications</strong>
+            <button class="btn btn-link btn-sm p-0" type="button" id="notif-read-all" data-url="{{ url_for('api.notifications_read') }}">Mark all read</button>
+          </div>
+          <div id="notif-list" class="notif-list"><p class="text-body-secondary small p-3 mb-0">Loading…</p></div>
+          <a class="d-block text-center small py-2 border-top" href="{{ url_for('main.notifications') }}">See all</a>
+        </div>
+      </div>
+      <button class="btn btn-icon" type="button" id="theme-toggle" aria-label="Switch light or dark mode">
+        <i class="bi bi-moon-stars"></i>
+      </button>
+      <div class="dropdown">
+        <button class="btn btn-icon avatar-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
+          <span class="avatar">{{ current_user.initials }}</span>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow">
+          <li class="px-3 py-2">
+            <div class="fw-semibold">{{ current_user.full_name }}</div>
+            <div class="small text-body-secondary">{{ current_user.role_label }}</div>
+          </li>
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item" href="{{ url_for('main.profile') }}"><i class="bi bi-person me-2"></i>Profile &amp; privacy</a></li>
+          <li><a class="dropdown-item" href="{{ url_for('main.help_page') }}"><i class="bi bi-question-circle me-2"></i>Help</a></li>
+          <li>
+            <form method="post" action="{{ url_for('auth.logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-right me-2"></i>Sign out</button>
+            </form>
+          </li>
+        </ul>
+      </div>
+      <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#nav-links"
+              aria-controls="nav-links" aria-expanded="false" aria-label="Menu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+    </div>
+    <div class="collapse navbar-collapse" id="nav-links">
+      <ul class="navbar-nav me-auto ms-lg-4">
+        {% set ep = request.endpoint or '' %}
+        {% if current_user.is_student %}
+          <li class="nav-item"><a class="nav-link {% if ep == 'main.dashboard' %}active{% endif %}" href="{{ url_for('main.dashboard') }}">Home</a></li>
+          <li class="nav-item"><a class="nav-link {% if ep == 'tickets.my_requests' %}active{% endif %}" href="{{ url_for('tickets.my_requests') }}">My requests</a></li>
+          <li class="nav-item"><a class="nav-link {% if ep == 'tickets.new' %}active{% endif %}" href="{{ url_for('tickets.new') }}">Report a fault</a></li>
+        {% elif current_user.is_technician %}
+          <li class="nav-item"><a class="nav-link {% if ep == 'tech.jobs' %}active{% endif %}" href="{{ url_for('tech.jobs') }}">My jobs</a></li>
+        {% else %}
+          <li class="nav-item"><a class="nav-link {% if ep == 'admin.dashboard' %}active{% endif %}" href="{{ url_for('admin.dashboard') }}">Overview</a></li>
+          <li class="nav-item"><a class="nav-link {% if ep == 'admin.all_requests' %}active{% endif %}" href="{{ url_for('admin.all_requests') }}">Requests</a></li>
+          <li class="nav-item"><a class="nav-link {% if ep == 'admin.reports_page' %}active{% endif %}" href="{{ url_for('admin.reports_page') }}">Reports</a></li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle {% if ep.startswith('admin.') and ep not in ('admin.dashboard','admin.all_requests','admin.reports_page') %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Manage</a>
+            <ul class="dropdown-menu shadow">
+              <li><a class="dropdown-item" href="{{ url_for('admin.users') }}"><i class="bi bi-people me-2"></i>People</a></li>
+              <li><a class="dropdown-item" href="{{ url_for('admin.residences') }}"><i class="bi bi-building me-2"></i>Residences &amp; rooms</a></li>
+              <li><a class="dropdown-item" href="{{ url_for('admin.categories') }}"><i class="bi bi-tags me-2"></i>Categories</a></li>
+              <li><a class="dropdown-item" href="{{ url_for('admin.announcements') }}"><i class="bi bi-megaphone me-2"></i>Announcements</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item" href="{{ url_for('admin.audit') }}"><i class="bi bi-journal-text me-2"></i>Audit log</a></li>
+            </ul>
+          </li>
+        {% endif %}
+      </ul>
+    </div>
+    {% else %}
+    <div class="d-flex align-items-center gap-2">
+      <button class="btn btn-icon" type="button" id="theme-toggle" aria-label="Switch light or dark mode"><i class="bi bi-moon-stars"></i></button>
+      <a class="btn btn-link text-decoration-none" href="{{ url_for('auth.login') }}">Sign in</a>
+      <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Register</a>
+    </div>
+    {% endif %}
+  </div>
+</nav>
+
+<main id="main" class="{% block main_class %}container-xl py-4{% endblock %}">
+  {% if current_user.is_authenticated and current_announcements and request.endpoint in ('main.dashboard', 'tech.jobs', 'admin.dashboard') %}
+    {% for a in current_announcements %}
+    <div class="alert alert-{{ a.level }} announcement d-flex gap-3" role="status">
+      <i class="bi {{ 'bi-exclamation-octagon' if a.level == 'danger' else 'bi-megaphone' }} fs-5"></i>
+      <div>
+        <strong>{{ a.title }}</strong>{% if a.residence %} <span class="small">· {{ a.residence.name }}</span>{% endif %}
+        <div class="small">{{ a.body }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  {% endif %}
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-stack">
+      {% for category, message in messages %}
+      <div class="alert alert-{{ 'info' if category == 'message' else category }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="app-footer py-4 mt-auto">
+  <div class="container-xl d-flex flex-wrap gap-3 justify-content-between small text-body-secondary">
+    <span>&copy; {{ now_year }} ResFix · Res/Room Maintenance Request System</span>
+    <span class="d-flex gap-3">
+      <a href="{{ url_for('main.help_page') }}">Help</a>
+      <a href="{{ url_for('main.privacy') }}">Privacy (POPIA)</a>
+      <a href="{{ url_for('api.index') }}">API</a>
+    </span>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

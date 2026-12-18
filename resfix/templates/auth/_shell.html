@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block main_class %}auth-main{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card card shadow-sm">
+    <div class="card-body p-4 p-md-5">
+      {% block card %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% endblock %}

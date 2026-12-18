@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_macros.html" import request_rows, pagination, filters with context %}
+{% block title %}My requests{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">My requests</h1>
+  <a class="btn btn-primary" href="{{ url_for('tickets.new') }}"><i class="bi bi-plus-lg me-1"></i>Report a fault</a>
+</div>
+{{ filters(categories) }}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 request-table">
+      <thead><tr><th>Ref</th><th>Request</th><th>Priority</th><th>Status</th><th>Technician</th><th>Logged</th></tr></thead>
+      <tbody>
+        {{ request_rows(items.items) }}
+        {% if not items.items %}<tr><td colspan="6" class="text-center text-body-secondary py-5">No requests match.</td></tr>{% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="small text-body-secondary mt-2">{{ items.total }} request{{ 's' if items.total != 1 }}</p>
+{{ pagination(items) }}
+{% endblock %}

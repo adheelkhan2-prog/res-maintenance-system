@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Help{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-9">
+<h1 class="h3 mb-4">Help</h1>
+<div class="row g-4 mb-4">
+  {% for p in Priority.ALL|reverse %}
+  <div class="col-md-6 col-lg-3"><div class="card h-100"><div class="card-body">
+    <span class="badge priority-badge priority-{{ p }} mb-2">{{ Priority.LABELS[p] }}</span>
+    <div class="small">{{ Priority.HINTS[p] }}</div>
+  </div></div></div>
+  {% endfor %}
+</div>
+<div class="accordion" id="faq">
+  {% for q, a in [
+    ('How do I report a fault?', 'Sign in, choose "Report a fault", pick the category, describe the problem, choose how urgent it is and (optionally) add up to 3 photos. Your room is filled in from your profile.'),
+    ('What do the statuses mean?', 'Submitted: we have it. Assigned: a technician has the job. In progress: they are working on it. On hold: waiting for something such as parts (the reason is shown). Resolved: the technician says it is fixed, so please confirm. Closed: confirmed fixed. Cancelled: no longer needed.'),
+    ('The technician says it is fixed but it is not.', 'Open the request and choose "Re-open". Say what is still wrong and it goes back to the technician with a new deadline.'),
+    ('Can I cancel a request?', 'Yes, until a technician starts working on it.'),
+    ('Do I have to be in my room?', 'No, if you tick "staff may enter my room". Otherwise say when you are usually in and the technician will come then.'),
+    ('Someone in my room already reported it.', 'Your home page shows open requests in your room, and the form warns you before you submit a duplicate.'),
+    ('I don\'t get emails.', 'Check the setting on your profile page, and your spam folder. Everything is also in the bell icon at the top.'),
+  ] %}
+  <div class="accordion-item">
+    <h2 class="accordion-header"><button class="accordion-button {% if not loop.first %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#faq{{ loop.index }}">{{ q }}</button></h2>
+    <div id="faq{{ loop.index }}" class="accordion-collapse collapse {% if loop.first %}show{% endif %}" data-bs-parent="#faq"><div class="accordion-body">{{ a }}</div></div>
+  </div>
+  {% endfor %}
+</div>
+</div></div>
+{% endblock %}

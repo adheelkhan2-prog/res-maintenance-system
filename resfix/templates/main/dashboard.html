@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "_macros.html" import stat, status_badge, priority_badge, due with context %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 mb-0">Hi {{ current_user.first_name }}</h1>
+    <p class="text-body-secondary mb-0">{% if current_user.room %}{{ current_user.room.label }}{% else %}<a href="{{ url_for('main.profile') }}">Add your room to your profile</a>{% endif %}</p>
+  </div>
+  <a class="btn btn-primary btn-lg" href="{{ url_for('tickets.new') }}"><i class="bi bi-plus-lg me-1"></i>Report a fault</a>
+</div>
+
+{% if awaiting %}
+<div class="card border-success-subtle bg-success-subtle mb-4">
+  <div class="card-body">
+    <h2 class="h6 mb-2"><i class="bi bi-check2-circle me-1"></i>Waiting for you to confirm</h2>
+    {% for r in awaiting %}
+    <div class="d-flex justify-content-between align-items-center py-1">
+      <span><strong>{{ r.reference }}</strong> {{ r.title }}: marked fixed {{ r.resolved_at|timeago }}.</span>
+      <a class="btn btn-sm btn-success" href="{{ url_for('tickets.detail', request_id=r.id) }}#confirm">Confirm &amp; rate</a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  {{ stat('Open requests', counts.open, 'hourglass-split', 'primary', url_for('tickets.my_requests', status='open')) }}
+  {{ stat('Awaiting your confirmation', counts.awaiting, 'patch-question', 'success', url_for('tickets.my_requests', status='resolved')) }}
+  {{ stat('Closed', counts.closed, 'archive', 'secondary', url_for('tickets.my_requests', status='closed')) }}
+  {{ stat('Avg. fix time in your res', (summary.avg_resolution_hours ~ ' h') if summary.avg_resolution_hours else None, 'speedometer2', 'info') }}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">Recent activity</h2>
+        <a class="small" href="{{ url_for('tickets.my_requests') }}">All my requests</a>
+      </div>
+      {% if recent %}
+      <ul class="list-group list-group-flush">
+        {% for r in recent %}
+        <li class="list-group-item">
+          <a class="d-flex justify-content-between gap-3 text-decoration-none text-body" href="{{ url_for('tickets.detail', request_id=r.id) }}">
+            <span class="d-flex gap-3 align-items-start">
+              <span class="cat-icon"><i class="bi bi-{{ r.category.icon }}"></i></span>
+              <span><span class="fw-semibold">{{ r.title }}</span>
+                <span class="d-block small text-body-secondary">{{ r.reference }} · updated {{ r.updated_at|timeago }}{% if r.assignee %} · {{ r.assignee.full_name }}{% endif %}</span>
+                {{ due(r) }}</span>
+            </span>
+            <span class="text-end">{{ status_badge(r) }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="card-body text-center py-5">
+        <i class="bi bi-house-check fs-1 text-body-tertiary"></i>
+        <p class="mt-2 mb-3">Nothing reported yet. If something in your room is broken, let us know.</p>
+        <a class="btn btn-primary" href="{{ url_for('tickets.new') }}">Report a fault</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card mb-4">
+      <div class="card-header"><h2 class="h6 mb-0">Already reported in your room</h2></div>
+      <div class="card-body">
+        {% if room_history %}
+        <p class="small text-body-secondary">Your roommate already reported these. No need to report them again.</p>
+        <ul class="list-unstyled mb-0">
+          {% for r in room_history %}<li class="mb-2"><i class="bi bi-{{ r.category.icon }} me-1"></i>{{ r.title }} {{ status_badge(r) }}</li>{% endfor %}
+        </ul>
+        {% else %}
+        <p class="small text-body-secondary mb-0">No open requests from other people in your room.</p>
+        {% endif %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2 class="h6 mb-0">What counts as an emergency?</h2></div>
+      <div class="card-body small">
+        <p>Flooding, sparks or burning smells, a door or window that won't lock, no water at all. Emergencies go straight to a technician and must be fixed within 4 hours.</p>
+        <p class="mb-0 text-body-secondary">If anyone is in danger, call campus security first.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

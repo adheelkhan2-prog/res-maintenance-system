@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, status_badge with context %}
+{% block title %}Report a fault{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <h1 class="h3 mb-1">Report a fault</h1>
+    <p class="text-body-secondary">For <strong>{{ current_user.room.label }}</strong>. <a href="{{ url_for('main.profile') }}">Not your room?</a></p>
+
+    {% if duplicates %}
+    <div class="alert alert-warning" role="alert" id="duplicates">
+      <h2 class="h6"><i class="bi bi-files me-1"></i>This looks like something already reported</h2>
+      <ul class="mb-2">
+        {% for d in duplicates %}
+        <li><strong>{{ d.reference }}</strong> {{ d.title }} {{ status_badge(d) }} <span class="small">logged {{ d.created_at|timeago }}</span></li>
+        {% endfor %}
+      </ul>
+      <p class="small mb-0">If it is the same problem, there's no need to report it again; the technician is already on it. If it's different, tick the box at the bottom and submit.</p>
+    </div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data" novalidate class="needs-validation card card-body" id="request-form">
+      {{ form.hidden_tag() }}
+      <div class="mb-3">
+        <span class="form-label d-block">{{ form.category_id.label.text }}</span>
+        <div class="category-grid" role="radiogroup" aria-label="Category">
+          {% for c in categories %}
+          <input class="btn-check" type="radio" name="category_id" id="cat-{{ c.id }}" value="{{ c.id }}" {% if form.category_id.data == c.id %}checked{% endif %} required>
+          <label class="category-tile" for="cat-{{ c.id }}" title="{{ c.description or '' }}"><i class="bi bi-{{ c.icon }}"></i><span>{{ c.name }}</span></label>
+          {% endfor %}
+        </div>
+        {% for e in form.category_id.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+      </div>
+      {{ field(form.title, attrs={'required': True, 'minlength': 5, 'maxlength': 120}) }}
+      {{ field(form.description, attrs={'required': True, 'minlength': 15, 'maxlength': 2000, 'rows': 4, 'data-counter': 'true'}) }}
+
+      <fieldset class="mb-3">
+        <legend class="form-label fs-6">{{ form.priority.label.text }}</legend>
+        <div class="priority-grid">
+          {% for sub in form.priority %}
+          <div>
+            {{ sub(class_='btn-check') }}
+            <label class="priority-tile priority-{{ sub.data }}" for="{{ sub.id }}">
+              <span class="fw-semibold">{{ sub.label.text }}</span>
+              <span class="small">{{ Priority.HINTS[sub.data] }}</span>
+            </label>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="alert alert-danger small mt-2 mb-0 d-none" id="emergency-note"><i class="bi bi-exclamation-triangle me-1"></i>Emergencies are sent to a technician immediately. If anyone is in danger, call campus security first.</div>
+      </fieldset>
+
+      {{ field(form.location_type) }}
+      <div id="common-area" class="{% if form.location_type.data != 'common' %}d-none{% endif %}">
+        {{ field(form.location_detail, attrs={'maxlength': 160}) }}
+      </div>
+
+      <div class="mb-3">
+        {{ form.photos.label(class_='form-label') }}
+        {{ form.photos(class_='form-control' + (' is-invalid' if form.photos.errors else ''), accept='image/jpeg,image/png,image/gif,image/webp', multiple=True, **{'data-max-files': 3, 'data-max-bytes': 5242880}) }}
+        {% for e in form.photos.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+        <div class="form-text">JPG, PNG, GIF or WebP, 5 MB in total. A photo helps the technician bring the right part.</div>
+        <div class="photo-previews mt-2" id="photo-previews"></div>
+      </div>
+
+      <div class="row g-2">
+        <div class="col-md-6">{{ field(form.availability, attrs={'maxlength': 160}) }}</div>
+        <div class="col-md-6 pt-md-4">{{ field(form.permission_to_enter) }}</div>
+      </div>
+      {% if duplicates %}{{ field(form.confirm_duplicate) }}{% endif %}
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-send me-1"></i>Submit request</button>
+        <a class="btn btn-link" href="{{ url_for('main.dashboard') }}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

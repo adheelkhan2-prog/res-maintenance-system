@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field with context %}
+{% block title %}Add staff member{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-7">
+<h1 class="h3 mb-3">Add a staff member</h1>
+<p class="text-body-secondary">Residents register themselves. Create technicians and administrators here; give them the temporary password and ask them to change it on their profile.</p>
+<form method="post" novalidate class="card card-body needs-validation">
+  {{ form.hidden_tag() }}
+  <div class="row g-2">
+    <div class="col-md-6">{{ field(form.first_name, attrs={'required': True}) }}</div>
+    <div class="col-md-6">{{ field(form.last_name, attrs={'required': True}) }}</div>
+  </div>
+  {{ field(form.email, attrs={'required': True}) }}
+  {{ field(form.phone) }}
+  {{ field(form.role) }}
+  {{ field(form.skills, help='Hold Ctrl / Cmd to choose several. Used to suggest the right technician.', attrs={'size': 6}) }}
+  {{ field(form.password, attrs={'required': True, 'data-strength': 'true', 'autocomplete': 'new-password'}) }}
+  <div class="strength mb-3" aria-hidden="true"><div class="strength-bar" id="strength-bar"></div></div>
+  <div><button class="btn btn-primary" type="submit">Create account</button> <a class="btn btn-link" href="{{ url_for('admin.users') }}">Cancel</a></div>
+</form>
+</div></div>
+{% endblock %}

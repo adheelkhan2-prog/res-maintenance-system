@@ -1,0 +1,28 @@
+{% extends "auth/_shell.html" %}
+{% from "_macros.html" import field with context %}
+{% block title %}Create an account{% endblock %}
+{% block card %}
+<h1 class="h3 mb-1">Create your account</h1>
+<p class="text-body-secondary mb-4">Residents only. Staff accounts are created by the residence office.</p>
+<form method="post" novalidate class="needs-validation">
+  {{ form.hidden_tag() }}
+  <div class="row g-2">
+    <div class="col-md-6">{{ field(form.first_name, attrs={'autocomplete': 'given-name', 'required': True, 'maxlength': 60}) }}</div>
+    <div class="col-md-6">{{ field(form.last_name, attrs={'autocomplete': 'family-name', 'required': True, 'maxlength': 60}) }}</div>
+  </div>
+  {{ field(form.student_number, attrs={'required': True, 'pattern': '[0-9]{8}', 'inputmode': 'numeric', 'maxlength': 8, 'data-msg': 'Student numbers are 8 digits.'}) }}
+  {{ field(form.email, attrs={'autocomplete': 'email', 'required': True}) }}
+  {{ field(form.phone, help='Optional. For urgent questions about your request.', attrs={'autocomplete': 'tel', 'pattern': '(\\+27|0)[6-8][0-9 ]{8,11}', 'data-msg': 'Enter a South African cell number, e.g. 071 234 5678.'}) }}
+  <div class="row g-2">
+    <div class="col-md-7">{{ field(form.residence_id, attrs={'required': True, 'data-rooms-url': url_for('auth.rooms', residence_id=0)[:-1], 'data-room-target': 'room_id'}) }}</div>
+    <div class="col-md-5">{{ field(form.room_id, attrs={'required': True}) }}</div>
+  </div>
+  {{ field(form.password, attrs={'autocomplete': 'new-password', 'required': True, 'data-strength': 'true'}) }}
+  <div class="strength mb-3" aria-hidden="true"><div class="strength-bar" id="strength-bar"></div></div>
+  {{ field(form.confirm, attrs={'autocomplete': 'new-password', 'required': True, 'data-match': 'password'}) }}
+  {{ field(form.consent, attrs={'required': True}) }}
+  <p class="small text-body-secondary">Read the <a href="{{ url_for('main.privacy') }}" target="_blank" rel="noopener">privacy notice</a>: what we keep, why, and for how long.</p>
+  <button class="btn btn-primary w-100" type="submit">Create account</button>
+</form>
+<p class="text-center small mt-4 mb-0">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+{% endblock %}

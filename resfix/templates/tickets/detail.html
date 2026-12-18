@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, status_badge, priority_badge, due with context %}
+{% block title %}{{ req.reference }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb small">
+    {% if current_user.is_admin %}<li class="breadcrumb-item"><a href="{{ url_for('admin.all_requests') }}">Requests</a></li>
+    {% elif current_user.is_technician %}<li class="breadcrumb-item"><a href="{{ url_for('tech.jobs') }}">My jobs</a></li>
+    {% else %}<li class="breadcrumb-item"><a href="{{ url_for('tickets.my_requests') }}">My requests</a></li>{% endif %}
+    <li class="breadcrumb-item active" aria-current="page">{{ req.reference }}</li>
+  </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+      <span class="text-body-secondary">{{ req.reference }}</span> {{ status_badge(req) }} {{ priority_badge(req) }}
+      {% if req.reopen_count %}<span class="badge text-bg-warning">Re-opened {{ req.reopen_count }}×</span>{% endif %}
+    </div>
+    <h1 class="h3 mb-1"><i class="bi bi-{{ req.category.icon }} me-2 text-body-secondary"></i>{{ req.title }}</h1>
+    <div class="text-body-secondary"><i class="bi bi-geo-alt me-1"></i>{{ req.location_label }}</div>
+  </div>
+  <div class="text-md-end">
+    <div>{{ due(req) }}</div>
+    {% if req.due_at and req.is_open %}<div class="small text-body-secondary">Target: {{ req.due_at|localtime }}</div>{% endif %}
+    {% if not current_user.is_student %}<a class="btn btn-sm btn-outline-secondary mt-2" href="{{ url_for('tickets.print_view', request_id=req.id) }}" target="_blank" rel="noopener"><i class="bi bi-printer me-1"></i>Job card</a>{% endif %}
+  </div>
+</div>
+
+{% set progress_steps = ['submitted', 'assigned', 'in_progress', 'resolved', 'closed'] %}
+{% if req.status != 'cancelled' %}
+<ol class="progress-steps mb-4" aria-label="Progress">
+  {% set idx = 5 if req.status == 'closed' else (progress_steps.index(req.status) if req.status in progress_steps else 2) %}
+  {% for s in progress_steps %}
+  <li class="{% if loop.index0 < idx %}done{% elif loop.index0 == idx %}current{% endif %}">{{ Status.LABELS[s] if not (s == 'in_progress' and req.status == 'on_hold') else 'On hold' }}</li>
+  {% endfor %}
+</ol>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    {# ---- resident actions ---- #}
+    {% if feedback_form and req.status == 'resolved' %}
+    <div class="card border-success mb-4" id="confirm">
+      <div class="card-body">
+        <h2 class="h5">Is it fixed?</h2>
+        <p class="text-body-secondary small">{{ req.assignee.full_name if req.assignee else 'The technician' }} marked this as resolved {{ req.resolved_at|timeago }}. Confirm and rate the service, or re-open it if the problem is still there. It closes automatically after 7 days.</p>
+        <div class="row g-4">
+          <div class="col-md-6">
+            <form method="post" action="{{ url_for('tickets.confirm', request_id=req.id) }}" novalidate class="needs-validation">
+              {{ feedback_form.hidden_tag() }}
+              <fieldset class="mb-2">
+                <legend class="form-label fs-6">{{ feedback_form.rating.label.text }}</legend>
+                <div class="star-rating">
+                  {% for sub in feedback_form.rating %}{{ sub(class_='visually-hidden', required=True) }}<label for="{{ sub.id }}" title="{{ sub.data }} star{{ 's' if sub.data != 1 }}"><i class="bi bi-star-fill"></i><span class="visually-hidden">{{ sub.data }} stars</span></label>{% endfor %}
+                </div>
+              </fieldset>
+              {{ field(feedback_form.comment, attrs={'rows': 2, 'maxlength': 500}) }}
+              <button class="btn btn-success" type="submit"><i class="bi bi-check2 me-1"></i>Confirm fixed</button>
+            </form>
+          </div>
+          <div class="col-md-6">
+            <form method="post" action="{{ url_for('tickets.reopen_request', request_id=req.id) }}" novalidate class="needs-validation">
+              {{ reopen_form.hidden_tag() }}
+              {{ field(reopen_form.reason, attrs={'rows': 3, 'required': True, 'maxlength': 500}) }}
+              <button class="btn btn-outline-warning" type="submit"><i class="bi bi-arrow-counterclockwise me-1"></i>Not fixed: re-open</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card mb-4">
+      <div class="card-header"><h2 class="h6 mb-0">Details</h2></div>
+      <div class="card-body">
+        <p class="description">{{ req.description }}</p>
+        <dl class="row small mb-0">
+          <dt class="col-sm-4">Category</dt><dd class="col-sm-8">{{ req.category.name }}</dd>
+          <dt class="col-sm-4">Reported by</dt><dd class="col-sm-8">{{ req.requester.full_name if req.requester else 'Former user' }}{% if not current_user.is_student and req.requester %}{% if req.requester.phone %} · <a href="tel:{{ req.requester.phone }}">{{ req.requester.phone }}</a>{% endif %} · <a href="mailto:{{ req.requester.email }}">{{ req.requester.email }}</a>{% endif %}</dd>
+          <dt class="col-sm-4">Logged</dt><dd class="col-sm-8">{{ req.created_at|localtime }}</dd>
+          <dt class="col-sm-4">Room access</dt><dd class="col-sm-8">{% if req.permission_to_enter %}<i class="bi bi-door-open text-success"></i> Staff may enter if nobody is in{% else %}<i class="bi bi-door-closed"></i> Only when the resident is in{% endif %}</dd>
+          {% if req.availability %}<dt class="col-sm-4">Usually in</dt><dd class="col-sm-8">{{ req.availability }}</dd>{% endif %}
+          <dt class="col-sm-4">Technician</dt><dd class="col-sm-8">{{ req.assignee.full_name if req.assignee else 'Not assigned yet' }}</dd>
+          {% if req.feedback %}<dt class="col-sm-4">Rating</dt><dd class="col-sm-8"><span class="stars" aria-label="{{ req.feedback.rating }} out of 5">{% for i in range(5) %}<i class="bi bi-star{{ '-fill' if i < req.feedback.rating }}"></i>{% endfor %}</span>{% if req.feedback.comment %} “{{ req.feedback.comment }}”{% endif %}</dd>{% endif %}
+        </dl>
+      </div>
+    </div>
+
+    <div class="card mb-4" id="photos">
+      <div class="card-header d-flex justify-content-between align-items-center"><h2 class="h6 mb-0">Photos</h2></div>
+      <div class="card-body">
+        {% if req.attachments %}
+        <div class="photo-grid mb-3">
+          {% for a in req.attachments %}
+          <figure class="photo">
+            <a href="{{ url_for('tickets.photo', attachment_id=a.id) }}" target="_blank" rel="noopener"><img src="{{ url_for('tickets.photo', attachment_id=a.id) }}" alt="Photo {{ loop.index }} of the fault" loading="lazy"></a>
+            <figcaption class="small text-body-secondary">{{ a.uploaded_by.first_name if a.uploaded_by else '' }} · {{ a.created_at|timeago }}
+              {% if current_user.is_admin or a.uploaded_by_id == current_user.id %}
+              <form method="post" action="{{ url_for('tickets.delete_photo', attachment_id=a.id) }}" class="d-inline" data-confirm="Remove this photo?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-link btn-sm p-0 text-danger" type="submit">Remove</button></form>
+              {% endif %}</figcaption>
+          </figure>
+          {% endfor %}
+        </div>
+        {% else %}<p class="small text-body-secondary">No photos.</p>{% endif %}
+        {% if req.is_open or req.status == 'resolved' %}
+        <form method="post" action="{{ url_for('tickets.add_photo', request_id=req.id) }}" enctype="multipart/form-data" class="d-flex gap-2 align-items-center">
+          {{ photo_form.hidden_tag() }}
+          <label class="visually-hidden" for="photo">Add a photo</label>
+          {{ photo_form.photo(class_='form-control form-control-sm', accept='image/jpeg,image/png,image/gif,image/webp', required=True, **{'data-max-bytes': 5242880}) }}
+          <button class="btn btn-sm btn-outline-primary text-nowrap" type="submit"><i class="bi bi-upload me-1"></i>Upload</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card mb-4" id="messages">
+      <div class="card-header"><h2 class="h6 mb-0">Messages</h2></div>
+      <div class="card-body">
+        {% for c in comments %}
+        <div class="message {% if c.author_id == current_user.id %}mine{% endif %} {% if c.is_internal %}internal{% endif %}">
+          <div class="small fw-semibold">{{ c.author.full_name if c.author else 'Former user' }}
+            {% if c.author %}<span class="text-body-secondary fw-normal">· {{ c.author.role_label }}</span>{% endif %}
+            {% if c.is_internal %}<span class="badge text-bg-warning ms-1">Staff only</span>{% endif %}
+            <span class="text-body-secondary fw-normal">· {{ c.created_at|timeago }}</span></div>
+          <div class="message-body">{{ c.body }}</div>
+        </div>
+        {% else %}
+        <p class="small text-body-secondary">No messages yet. Ask a question or add information here.</p>
+        {% endfor %}
+        {% if req.status not in ('closed', 'cancelled') %}
+        <form method="post" action="{{ url_for('tickets.comment', request_id=req.id) }}" class="mt-3 needs-validation" novalidate>
+          {{ comment_form.hidden_tag() }}
+          {{ field(comment_form.body, attrs={'rows': 2, 'required': True, 'maxlength': 1000}) }}
+          {% if not current_user.is_student %}{{ field(comment_form.is_internal) }}{% endif %}
+          <button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-send me-1"></i>Send</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if not current_user.is_student %}
+    <div class="card mb-4" id="work">
+      <div class="card-header d-flex justify-content-between"><h2 class="h6 mb-0">Work log</h2>
+        <span class="small text-body-secondary">{{ req.total_minutes }} min · R{{ '%.2f'|format(req.total_cost) }}</span></div>
+      <div class="card-body">
+        {% if req.work_logs %}
+        <div class="table-responsive"><table class="table table-sm small">
+          <thead><tr><th>When</th><th>Who</th><th>Minutes</th><th>Parts</th><th>Cost</th><th>Note</th></tr></thead>
+          <tbody>{% for w in req.work_logs %}<tr><td class="text-nowrap">{{ w.created_at|localtime('%d %b %H:%M') }}</td><td>{{ w.technician.full_name if w.technician else '' }}</td><td>{{ w.minutes }}</td><td>{{ w.parts_used or '' }}</td><td>R{{ '%.2f'|format(w.cost|float) }}</td><td>{{ w.note or '' }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+        {% endif %}
+        {% if worklog_form and req.status not in ('closed', 'cancelled') %}
+        <form method="post" action="{{ url_for('tickets.add_worklog', request_id=req.id) }}" class="row g-2 needs-validation" novalidate>
+          {{ worklog_form.hidden_tag() }}
+          <div class="col-6 col-md-2">{{ field(worklog_form.minutes, attrs={'required': True, 'min': 0, 'max': 1440}) }}</div>
+          <div class="col-6 col-md-3">{{ field(worklog_form.parts_used) }}</div>
+          <div class="col-6 col-md-2">{{ field(worklog_form.cost, attrs={'min': 0, 'step': '0.01'}) }}</div>
+          <div class="col-6 col-md-3">{{ field(worklog_form.note) }}</div>
+          <div class="col-md-2 d-flex align-items-end"><button class="btn btn-outline-primary btn-sm w-100 mb-3" type="submit">Log work</button></div>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-4">
+    {% if status_form and status_form.status.choices %}
+    <div class="card mb-4 border-primary-subtle">
+      <div class="card-header"><h2 class="h6 mb-0">Update status</h2></div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('tickets.update_status', request_id=req.id) }}">
+          {{ status_form.hidden_tag() }}
+          {{ field(status_form.status) }}
+          {{ field(status_form.note, help='Required when putting a job on hold. The resident sees this note.', attrs={'rows': 2, 'maxlength': 500}) }}
+          <button class="btn btn-primary w-100" type="submit">Update</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if assign_form and req.is_open %}
+    <div class="card mb-4">
+      <div class="card-header"><h2 class="h6 mb-0">{{ 'Reassign' if req.assignee else 'Assign technician' }}</h2></div>
+      <div class="card-body">
+        {% if suggestion %}<p class="small text-body-secondary"><i class="bi bi-lightbulb me-1"></i>Suggested: <strong>{{ suggestion.full_name }}</strong> (skilled, least busy).</p>{% endif %}
+        <form method="post" action="{{ url_for('tickets.assign_request', request_id=req.id) }}">
+          {{ assign_form.hidden_tag() }}
+          {{ field(assign_form.technician_id) }}
+          {{ field(assign_form.note) }}
+          <button class="btn btn-primary w-100" type="submit">Assign</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if priority_form and req.is_open %}
+    <div class="card mb-4">
+      <div class="card-header"><h2 class="h6 mb-0">Priority</h2></div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('tickets.set_priority', request_id=req.id) }}" class="d-flex gap-2">
+          {{ priority_form.hidden_tag() }}
+          <label class="visually-hidden" for="priority">Priority</label>
+          {{ priority_form.priority(class_='form-select form-select-sm') }}
+          <button class="btn btn-sm btn-outline-primary" type="submit">Change</button>
+        </form>
+        <div class="form-text">Changing the priority resets the due date.</div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card mb-4">
+      <div class="card-header"><h2 class="h6 mb-0">Timeline</h2></div>
+      <div class="card-body">
+        <ol class="timeline mb-0">
+          {% for h in req.history|reverse %}
+          <li class="{{ 'current' if loop.first else 'done' }}">
+            <div class="fw-semibold">{{ h.to_label }}</div>
+            {% if h.note %}<div class="small">{{ h.note }}</div>{% endif %}
+            <div class="small text-body-secondary">{{ h.user.full_name if h.user else 'System' }} · {{ h.created_at|localtime('%d %b %H:%M') }}</div>
+          </li>
+          {% endfor %}
+        </ol>
+      </div>
+    </div>
+
+    {% if cancel_form and req.status in ('submitted', 'assigned') %}
+    <div class="card">
+      <div class="card-body">
+        <form method="post" action="{{ url_for('tickets.cancel', request_id=req.id) }}" data-confirm="Cancel this request?">
+          {{ cancel_form.hidden_tag() }}
+          {{ field(cancel_form.reason, attrs={'maxlength': 200}) }}
+          <button class="btn btn-outline-danger btn-sm" type="submit">Cancel request</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

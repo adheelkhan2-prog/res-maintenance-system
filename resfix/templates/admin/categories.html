@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field with context %}
+{% block title %}Categories{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Fault categories</h1>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
+      <thead><tr><th>Category</th><th>Technicians</th><th class="text-end">Requests</th><th></th></tr></thead>
+      <tbody>{% for c in categories %}<tr class="{% if not c.is_active %}text-body-tertiary{% endif %}">
+        <td><i class="bi bi-{{ c.icon }} me-2"></i><strong>{{ c.name }}</strong>{% if not c.is_active %} <span class="badge text-bg-secondary">hidden</span>{% endif %}<div class="small text-body-secondary">{{ c.description or '' }}</div></td>
+        <td class="small">{{ c.technicians|map(attribute='first_name')|join(', ') or '—' }}</td>
+        <td class="text-end">{{ counts.get(c.id, 0) }}</td>
+        <td class="text-end"><form method="post" action="{{ url_for('admin.toggle_category', category_id=c.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-secondary" type="submit">{{ 'Hide' if c.is_active else 'Show' }}</button></form></td>
+      </tr>{% endfor %}</tbody>
+    </table></div></div>
+  </div>
+  <div class="col-lg-4"><div class="card"><div class="card-header"><h2 class="h6 mb-0">Add a category</h2></div><div class="card-body">
+    <form method="post" novalidate class="needs-validation">
+      {{ form.hidden_tag() }}
+      {{ field(form.name, attrs={'required': True}) }}
+      {{ field(form.icon, attrs={'required': True, 'pattern': '[a-z0-9-]+'}) }}
+      {{ field(form.description) }}
+      <button class="btn btn-primary" type="submit">Add</button>
+    </form>
+  </div></div></div>
+</div>
+{% endblock %}

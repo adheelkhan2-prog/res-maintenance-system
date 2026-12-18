@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import stat, status_badge, priority_badge, due, pagination, filters with context %}
+{% block title %}My jobs{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 mb-0">My jobs</h1>
+    <p class="text-body-secondary mb-0">{{ current_user.skills|map(attribute='name')|join(' · ') or 'General maintenance' }}</p>
+  </div>
+</div>
+<div class="row g-3 mb-4">
+  {{ stat('Open jobs', counts.open, 'list-task', 'primary', url_for('tech.jobs')) }}
+  {{ stat('Overdue', counts.overdue, 'alarm', 'danger', url_for('tech.jobs', status='overdue')) }}
+  {{ stat('In progress', counts.in_progress, 'wrench-adjustable', 'info', url_for('tech.jobs', status='in_progress')) }}
+  {{ stat('Fixed all-time', counts.resolved, 'check2-circle', 'success', url_for('tech.jobs', status='closed')) }}
+  {{ stat('Your rating', (avg_rating ~ ' / 5') if avg_rating else None, 'star', 'warning') }}
+</div>
+{{ filters(categories) }}
+{% if not request.args.get('status') %}<p class="small text-body-secondary">Showing open jobs, nearest deadline first.</p>{% endif %}
+<div class="row g-3">
+  {% for r in items.items %}
+  <div class="col-md-6 col-xl-4">
+    <a class="job-card card h-100 text-decoration-none text-body {% if r.is_overdue %}overdue{% endif %} priority-edge-{{ r.priority }}" href="{{ url_for('tickets.detail', request_id=r.id) }}">
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-2">{{ priority_badge(r) }} {{ status_badge(r) }}</div>
+        <h2 class="h6 mb-1"><i class="bi bi-{{ r.category.icon }} me-1"></i>{{ r.title }}</h2>
+        <div class="small text-body-secondary mb-2"><i class="bi bi-geo-alt"></i> {{ r.location_label }}</div>
+        <div class="small text-truncate-2 mb-2">{{ r.description }}</div>
+        <div class="d-flex justify-content-between small">
+          <span>{{ r.reference }}</span>{{ due(r) }}
+        </div>
+        <div class="small mt-1">{% if r.permission_to_enter %}<i class="bi bi-door-open text-success"></i> May enter{% else %}<i class="bi bi-door-closed"></i> {{ r.availability or 'Arrange with resident' }}{% endif %}</div>
+      </div>
+    </a>
+  </div>
+  {% else %}
+  <div class="col-12"><div class="card card-body text-center text-body-secondary py-5"><i class="bi bi-cup-hot fs-1"></i><p class="mt-2 mb-0">No jobs here.</p></div></div>
+  {% endfor %}
+</div>
+{{ pagination(items) }}
+{% endblock %}

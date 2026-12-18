@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field with context %}
+{% block title %}{{ res.name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small"><li class="breadcrumb-item"><a href="{{ url_for('admin.residences') }}">Residences</a></li><li class="breadcrumb-item active">{{ res.name }}</li></ol></nav>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">{{ res.name }} {% if not res.is_active %}<span class="badge text-bg-secondary fs-6">hidden</span>{% endif %}</h1>
+  <div class="d-flex gap-2">
+    <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.all_requests', residence=res.id) }}">Requests here</a>
+    <form method="post" action="{{ url_for('admin.toggle_residence', residence_id=res.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm btn-outline-secondary" type="submit">{{ 'Hide from registration' if res.is_active else 'Show again' }}</button></form>
+  </div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card"><div class="card-header"><h2 class="h6 mb-0">Rooms ({{ res.rooms|length }})</h2></div>
+      <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Room</th><th>Block</th><th>Floor</th><th>Beds</th><th>Residents</th><th></th></tr></thead>
+        <tbody>{% for room in res.rooms %}<tr>
+          <td>{{ room.number }}</td><td>{{ room.block or '' }}</td><td>{{ room.floor if room.floor is not none else '' }}</td><td>{{ room.capacity }}</td>
+          <td class="small">{{ room.occupants|selectattr('is_active_account')|map(attribute='full_name')|join(', ') or '—' }}</td>
+          <td class="text-end">{% if not room.occupants %}<form method="post" action="{{ url_for('admin.delete_room', room_id=room.id) }}" data-confirm="Delete room {{ room.number }}?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-link btn-sm text-danger p-0" type="submit" aria-label="Delete room {{ room.number }}"><i class="bi bi-trash"></i></button></form>{% endif %}</td>
+        </tr>{% else %}<tr><td colspan="6" class="text-body-secondary text-center py-4">No rooms yet: add them on the right.</td></tr>{% endfor %}</tbody>
+      </table></div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card mb-4"><div class="card-header"><h2 class="h6 mb-0">Add rooms</h2></div><div class="card-body">
+      <form method="post" novalidate>
+        {{ rooms_form.hidden_tag() }}
+        {{ field(rooms_form.numbers, attrs={'required': True}) }}
+        <div class="row g-2"><div class="col-4">{{ field(rooms_form.block) }}</div><div class="col-4">{{ field(rooms_form.floor) }}</div><div class="col-4">{{ field(rooms_form.capacity) }}</div></div>
+        {{ rooms_form.submit(class_='btn btn-primary') }}
+      </form>
+    </div></div>
+    <div class="card"><div class="card-header"><h2 class="h6 mb-0">Details</h2></div><div class="card-body">
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        {{ field(form.name) }}{{ field(form.code) }}{{ field(form.campus) }}{{ field(form.address) }}
+        {{ form.submit(class_='btn btn-outline-primary') }}
+      </form>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field with context %}
+{% block title %}Residences{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Residences &amp; rooms</h1>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="row g-3">
+      {% for r in residences %}
+      <div class="col-md-6">
+        <a class="card h-100 text-decoration-none text-body {% if not r.is_active %}opacity-50{% endif %}" href="{{ url_for('admin.residence', residence_id=r.id) }}">
+          <div class="card-body">
+            <div class="d-flex justify-content-between"><h2 class="h5 mb-1">{{ r.name }}</h2><span class="badge text-bg-light">{{ r.code }}</span></div>
+            <div class="small text-body-secondary mb-2">{{ r.campus }}{% if r.address %} · {{ r.address }}{% endif %}</div>
+            <div class="small"><i class="bi bi-door-closed"></i> {{ r.rooms|length }} rooms · <i class="bi bi-hourglass-split"></i> {{ open_counts.get(r.id, 0) }} open requests
+              {% if not r.is_active %}<span class="badge text-bg-secondary ms-1">hidden</span>{% endif %}</div>
+          </div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card"><div class="card-header"><h2 class="h6 mb-0">Add a residence</h2></div><div class="card-body">
+      <form method="post" novalidate class="needs-validation">
+        {{ form.hidden_tag() }}
+        {{ field(form.name, attrs={'required': True}) }}
+        {{ field(form.code, attrs={'required': True, 'pattern': '[A-Za-z0-9-]+', 'maxlength': 12}) }}
+        {{ field(form.campus, attrs={'required': True}) }}
+        {{ field(form.address) }}
+        <button class="btn btn-primary" type="submit">Add</button>
+      </form>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

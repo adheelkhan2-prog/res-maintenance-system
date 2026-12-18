@@ -1,0 +1,152 @@
+{% macro field(f, help=None, attrs={}) -%}
+  {% set has_err = f.errors|length > 0 %}
+  {% if f.type in ('BooleanField',) %}
+    <div class="form-check mb-3">
+      {{ f(class_='form-check-input' + (' is-invalid' if has_err else ''), **attrs) }}
+      {{ f.label(class_='form-check-label') }}
+      {% for e in f.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+    </div>
+  {% elif f.type == 'RadioField' %}
+    <fieldset class="mb-3">
+      <legend class="form-label fs-6">{{ f.label.text }}</legend>
+      {% for sub in f %}
+      <div class="form-check form-check-inline">{{ sub(class_='form-check-input') }} {{ sub.label(class_='form-check-label') }}</div>
+      {% endfor %}
+      {% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    </fieldset>
+  {% else %}
+    <div class="mb-3">
+      {{ f.label(class_='form-label') }}
+      {% set cls = 'form-select' if f.type in ('SelectField', 'SelectMultipleField') else 'form-control' %}
+      {{ f(class_=cls + (' is-invalid' if has_err else ''), **attrs) }}
+      {% for e in f.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+      {% if help or f.description %}<div class="form-text">{{ help or f.description }}</div>{% endif %}
+    </div>
+  {% endif %}
+{%- endmacro %}
+
+{% macro status_badge(r) -%}
+  <span class="badge status-badge status-{{ r.status }}">{{ r.status_label }}</span>
+{%- endmacro %}
+
+{% macro priority_badge(r) -%}
+  <span class="badge priority-badge priority-{{ r.priority }}">{% if r.priority == 'emergency' %}<i class="bi bi-exclamation-triangle-fill me-1"></i>{% endif %}{{ r.priority_label }}</span>
+{%- endmacro %}
+
+{% macro due(r) -%}
+  {% if r.is_open and r.due_at %}
+    {% if r.is_overdue %}<span class="text-danger fw-semibold small"><i class="bi bi-alarm"></i> Overdue {{ r.due_at|timeago|replace(' ago','') }}</span>
+    {% else %}<span class="small text-body-secondary">Due {{ r.due_at|timeago }}</span>{% endif %}
+  {% elif r.resolved_at %}<span class="small text-body-secondary">Fixed in {{ r.resolution_hours }} h</span>
+  {% endif %}
+{%- endmacro %}
+
+{% macro pagination(items) -%}
+  {% if items.pages > 1 %}
+  <nav aria-label="Pages" class="mt-3">
+    <ul class="pagination pagination-sm justify-content-center flex-wrap">
+      <li class="page-item {% if not items.has_prev %}disabled{% endif %}"><a class="page-link" href="{{ url_with(page=items.prev_num) }}">Previous</a></li>
+      {% for p in items.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+        {% if p %}<li class="page-item {% if p == items.page %}active{% endif %}"><a class="page-link" href="{{ url_with(page=p) }}">{{ p }}</a></li>
+        {% else %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+      {% endfor %}
+      <li class="page-item {% if not items.has_next %}disabled{% endif %}"><a class="page-link" href="{{ url_with(page=items.next_num) }}">Next</a></li>
+    </ul>
+  </nav>
+  {% endif %}
+{%- endmacro %}
+
+{% macro request_rows(rows, show_requester=False, show_assignee=True, selectable=False) -%}
+  {% for r in rows %}
+  <tr class="{% if r.is_overdue %}row-overdue{% endif %}">
+    {% if selectable %}<td>{% if r.status == 'submitted' %}<input class="form-check-input" type="checkbox" name="request_ids" value="{{ r.id }}" form="bulk-form" aria-label="Select {{ r.reference }}">{% endif %}</td>{% endif %}
+    <td class="text-nowrap"><a class="fw-semibold" href="{{ url_for('tickets.detail', request_id=r.id) }}">{{ r.reference }}</a></td>
+    <td>
+      <div class="d-flex align-items-center gap-2"><i class="bi bi-{{ r.category.icon }} text-body-secondary" aria-hidden="true"></i>
+        <span>{{ r.title }}</span></div>
+      <div class="small text-body-secondary">{{ r.location_label }}{% if show_requester and r.requester %} · {{ r.requester.full_name }}{% endif %}</div>
+    </td>
+    <td>{{ priority_badge(r) }}</td>
+    <td>{{ status_badge(r) }}</td>
+    {% if show_assignee %}<td class="small">{{ r.assignee.full_name if r.assignee else '—' }}</td>{% endif %}
+    <td class="text-nowrap small"><span title="{{ r.created_at|localtime }}">{{ r.created_at|timeago }}</span><div>{{ due(r) }}</div></td>
+  </tr>
+  {% endfor %}
+{%- endmacro %}
+
+{% macro filters(categories, residences=None, technicians=None, show_q=True) -%}
+<form class="filter-bar row g-2 align-items-end mb-3" method="get" role="search">
+  {% if show_q %}
+  <div class="col-12 col-md-3">
+    <label class="form-label small mb-1" for="q">Search</label>
+    <input class="form-control form-control-sm" id="q" name="q" value="{{ request.args.get('q','') }}" placeholder="Reference, title or text" maxlength="80">
+  </div>
+  {% endif %}
+  <div class="col-6 col-md-2">
+    <label class="form-label small mb-1" for="f-status">Status</label>
+    <select class="form-select form-select-sm" id="f-status" name="status">
+      <option value="">All</option>
+      <option value="open" {% if request.args.get('status') == 'open' %}selected{% endif %}>All open</option>
+      <option value="overdue" {% if request.args.get('status') == 'overdue' %}selected{% endif %}>Overdue</option>
+      {% for s in Status.ALL %}<option value="{{ s }}" {% if request.args.get('status') == s %}selected{% endif %}>{{ Status.LABELS[s] }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-2">
+    <label class="form-label small mb-1" for="f-priority">Priority</label>
+    <select class="form-select form-select-sm" id="f-priority" name="priority">
+      <option value="">All</option>
+      {% for p in Priority.ALL %}<option value="{{ p }}" {% if request.args.get('priority') == p %}selected{% endif %}>{{ Priority.LABELS[p] }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-2">
+    <label class="form-label small mb-1" for="f-category">Category</label>
+    <select class="form-select form-select-sm" id="f-category" name="category">
+      <option value="">All</option>
+      {% for c in categories %}<option value="{{ c.id }}" {% if request.args.get('category') == c.id|string %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+  </div>
+  {% if residences %}
+  <div class="col-6 col-md-2">
+    <label class="form-label small mb-1" for="f-res">Residence</label>
+    <select class="form-select form-select-sm" id="f-res" name="residence">
+      <option value="">All</option>
+      {% for r in residences %}<option value="{{ r.id }}" {% if request.args.get('residence') == r.id|string %}selected{% endif %}>{{ r.name }}</option>{% endfor %}
+    </select>
+  </div>
+  {% endif %}
+  {% if technicians %}
+  <div class="col-6 col-md-2">
+    <label class="form-label small mb-1" for="f-tech">Technician</label>
+    <select class="form-select form-select-sm" id="f-tech" name="technician">
+      <option value="">Anyone</option>
+      <option value="none" {% if request.args.get('technician') == 'none' %}selected{% endif %}>Unassigned</option>
+      {% for t in technicians %}<option value="{{ t.id }}" {% if request.args.get('technician') == t.id|string %}selected{% endif %}>{{ t.full_name }}</option>{% endfor %}
+    </select>
+  </div>
+  {% endif %}
+  <div class="col-6 col-md-2">
+    <label class="form-label small mb-1" for="f-sort">Sort</label>
+    <select class="form-select form-select-sm" id="f-sort" name="sort">
+      {% for v, l in [('newest','Newest'),('oldest','Oldest'),('due','Due soonest'),('priority','Most urgent'),('updated','Recently updated')] %}
+      <option value="{{ v }}" {% if request.args.get('sort', '') == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-auto d-flex gap-2">
+    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-funnel"></i> Filter</button>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ request.path }}">Clear</a>
+  </div>
+</form>
+{%- endmacro %}
+
+{% macro stat(label, value, icon, tone='primary', href=None, sub=None) -%}
+<div class="col-6 col-lg">
+  {% if href %}<a class="stat-card tone-{{ tone }} text-decoration-none" href="{{ href }}">{% else %}<div class="stat-card tone-{{ tone }}">{% endif %}
+    <div class="stat-icon"><i class="bi bi-{{ icon }}"></i></div>
+    <div>
+      <div class="stat-value">{{ value if value is not none else '—' }}</div>
+      <div class="stat-label">{{ label }}</div>
+      {% if sub %}<div class="stat-sub">{{ sub }}</div>{% endif %}
+    </div>
+  {% if href %}</a>{% else %}</div>{% endif %}
+</div>
+{%- endmacro %}

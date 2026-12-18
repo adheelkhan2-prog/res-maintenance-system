@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import request_rows, pagination, filters with context %}
+{% block title %}All requests{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">All requests</h1>
+  <a class="btn btn-outline-primary btn-sm" href="{{ url_for('admin.export_csv', **request.args.to_dict()) }}"><i class="bi bi-filetype-csv me-1"></i>Export these (CSV)</a>
+</div>
+{{ filters(categories, residences, technicians) }}
+<form method="post" action="{{ url_for('admin.bulk_assign') }}" id="bulk-form" class="d-flex flex-wrap gap-2 align-items-center mb-2 small">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <span>Selected unassigned requests:</span>
+  <select class="form-select form-select-sm w-auto" name="technician_id" aria-label="Technician">
+    <option value="">Suggested technician</option>
+    {% for t in technicians if t.is_active_account %}<option value="{{ t.id }}">{{ t.full_name }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-sm btn-outline-primary" type="submit">Assign</button>
+</form>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 request-table">
+      <thead><tr><th><span class="visually-hidden">Select</span></th><th>Ref</th><th>Request</th><th>Priority</th><th>Status</th><th>Technician</th><th>Logged</th></tr></thead>
+      <tbody>
+        {{ request_rows(items.items, show_requester=True, selectable=True) }}
+        {% if not items.items %}<tr><td colspan="7" class="text-center text-body-secondary py-5">No requests match.</td></tr>{% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="small text-body-secondary mt-2">{{ items.total }} request{{ 's' if items.total != 1 }}</p>
+{{ pagination(items) }}
+{% endblock %}

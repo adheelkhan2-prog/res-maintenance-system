@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, status_badge with context %}
+{% block title %}{{ user.full_name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small"><li class="breadcrumb-item"><a href="{{ url_for('admin.users') }}">People</a></li><li class="breadcrumb-item active">{{ user.full_name }}</li></ol></nav>
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card mb-4"><div class="card-body">
+      <div class="d-flex align-items-center gap-3 mb-3"><span class="avatar avatar-lg">{{ user.initials }}</span>
+        <div><h1 class="h4 mb-0">{{ user.full_name }}</h1><div class="text-body-secondary small">{{ user.email }}</div></div></div>
+      <dl class="row small mb-0">
+        {% if user.student_number %}<dt class="col-5">Student number</dt><dd class="col-7">{{ user.student_number }}</dd>{% endif %}
+        <dt class="col-5">Phone</dt><dd class="col-7">{{ user.phone or '—' }}</dd>
+        <dt class="col-5">Room</dt><dd class="col-7">{{ user.room.label if user.room else '—' }}</dd>
+        <dt class="col-5">Registered</dt><dd class="col-7">{{ user.created_at|localtime('%d %b %Y') }}</dd>
+        <dt class="col-5">Last sign-in</dt><dd class="col-7">{{ user.last_login_at|localtime if user.last_login_at else 'never' }}</dd>
+        <dt class="col-5">POPIA consent</dt><dd class="col-7">{{ user.consent_at|localtime('%d %b %Y') if user.consent_at else '—' }}</dd>
+      </dl>
+    </div></div>
+    <div class="card mb-4"><div class="card-header"><h2 class="h6 mb-0">Access</h2></div><div class="card-body">
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        {{ field(form.role) }}
+        {{ field(form.skills, help='For technicians.', attrs={'size': 6}) }}
+        {{ field(form.is_active_account) }}
+        <button class="btn btn-primary" type="submit">Save</button>
+      </form>
+      <p class="small text-body-secondary mt-2 mb-0">Changing a technician's role sends their open jobs back to the unassigned queue.</p>
+    </div></div>
+    {% if user.is_locked %}
+    <form method="post" action="{{ url_for('admin.unlock_user', user_id=user.id) }}" class="mb-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-outline-warning btn-sm" type="submit"><i class="bi bi-unlock me-1"></i>Unlock account</button></form>
+    {% endif %}
+    {% if user.id != current_user.id and user.is_active_account %}
+    <form method="post" action="{{ url_for('admin.anonymise_user', user_id=user.id) }}" data-confirm="Remove this person's personal details? Their maintenance records are kept without their name.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-person-x me-1"></i>Remove personal details (POPIA request)</button>
+    </form>
+    {% endif %}
+  </div>
+  <div class="col-lg-7">
+    <div class="card"><div class="card-header"><h2 class="h6 mb-0">Recent requests</h2></div>
+      <ul class="list-group list-group-flush">
+        {% for r in recent %}<li class="list-group-item d-flex justify-content-between"><a href="{{ url_for('tickets.detail', request_id=r.id) }}">{{ r.reference }} {{ r.title }}</a>{{ status_badge(r) }}</li>
+        {% else %}<li class="list-group-item text-body-secondary small">None.</li>{% endfor %}
+      </ul></div>
+  </div>
+</div>
+{% endblock %}

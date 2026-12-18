@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pagination with context %}
+{% block title %}People{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">People</h1>
+  <a class="btn btn-primary" href="{{ url_for('admin.new_staff') }}"><i class="bi bi-person-plus me-1"></i>Add staff member</a>
+</div>
+<form class="row g-2 mb-3" method="get" role="search">
+  <div class="col-md-5"><label class="visually-hidden" for="uq">Search</label><input class="form-control form-control-sm" id="uq" name="q" value="{{ request.args.get('q','') }}" placeholder="Name, email or student number"></div>
+  <div class="col-md-3"><label class="visually-hidden" for="urole">Role</label><select class="form-select form-select-sm" id="urole" name="role"><option value="">All roles</option>{% for r in Role.ALL %}<option value="{{ r }}" {% if request.args.get('role') == r %}selected{% endif %}>{{ Role.LABELS[r] }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><button class="btn btn-sm btn-primary" type="submit">Search</button></div>
+</form>
+<div class="card"><div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+  <thead><tr><th>Name</th><th>Role</th><th>Contact</th><th>Room / skills</th><th>Last sign-in</th><th></th></tr></thead>
+  <tbody>
+  {% for u in items.items %}
+  <tr class="{% if not u.is_active_account %}text-body-tertiary{% endif %}">
+    <td><span class="avatar avatar-sm me-2">{{ u.initials }}</span>{{ u.full_name }}{% if u.student_number %}<div class="small text-body-secondary ms-4 ps-2">{{ u.student_number }}</div>{% endif %}</td>
+    <td><span class="badge role-{{ u.role }}">{{ u.role_label }}</span>{% if not u.is_active_account %} <span class="badge text-bg-secondary">inactive</span>{% endif %}{% if u.is_locked %} <span class="badge text-bg-danger">locked</span>{% endif %}</td>
+    <td class="small">{{ u.email }}{% if u.phone %}<br>{{ u.phone }}{% endif %}</td>
+    <td class="small">{% if u.is_technician %}{{ u.skills|map(attribute='name')|join(', ') }}{% elif u.room %}{{ u.room.label }}{% else %}—{% endif %}</td>
+    <td class="small">{{ u.last_login_at|timeago if u.last_login_at else 'never' }}</td>
+    <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.edit_user', user_id=u.id) }}">Manage</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+{{ pagination(items) }}
+{% endblock %}

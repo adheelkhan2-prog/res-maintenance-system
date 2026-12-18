@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field with context %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Profile &amp; privacy</h1>
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card mb-4">
+      <div class="card-header"><h2 class="h6 mb-0">Your details</h2></div>
+      <div class="card-body">
+        <dl class="row small mb-3">
+          <dt class="col-sm-4">Email</dt><dd class="col-sm-8">{{ current_user.email }}</dd>
+          {% if current_user.student_number %}<dt class="col-sm-4">Student number</dt><dd class="col-sm-8">{{ current_user.student_number }}</dd>{% endif %}
+          <dt class="col-sm-4">Role</dt><dd class="col-sm-8">{{ current_user.role_label }}</dd>
+          {% if current_user.skills %}<dt class="col-sm-4">Skills</dt><dd class="col-sm-8">{{ current_user.skills|map(attribute='name')|join(', ') }}</dd>{% endif %}
+        </dl>
+        <form method="post" novalidate class="needs-validation">
+          {{ form.hidden_tag() }}
+          <div class="row g-2">
+            <div class="col-md-6">{{ field(form.first_name, attrs={'required': True}) }}</div>
+            <div class="col-md-6">{{ field(form.last_name, attrs={'required': True}) }}</div>
+          </div>
+          {{ field(form.phone, attrs={'pattern': '(\\+27|0)[6-8][0-9 ]{8,11}', 'data-msg': 'Enter a South African cell number.'}) }}
+          {% if current_user.is_student %}
+          <div class="row g-2">
+            <div class="col-md-7">{{ field(form.residence_id, help='Moved rooms? Update it here so technicians go to the right place.', attrs={'data-rooms-url': url_for('auth.rooms', residence_id=0)[:-1], 'data-room-target': 'room_id'}) }}</div>
+            <div class="col-md-5">{{ field(form.room_id) }}</div>
+          </div>
+          {% endif %}
+          {{ field(form.notify_email) }}
+          {{ form.submit(class_='btn btn-primary') }}
+        </form>
+      </div>
+    </div>
+    <div class="card mb-4">
+      <div class="card-header"><h2 class="h6 mb-0">Change password</h2></div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('main.change_password') }}" novalidate class="needs-validation">
+          {{ pw_form.hidden_tag() }}
+          {{ field(pw_form.current, attrs={'autocomplete': 'current-password', 'required': True}) }}
+          {{ field(pw_form.password, attrs={'autocomplete': 'new-password', 'required': True, 'data-strength': 'true'}) }}
+          <div class="strength mb-3" aria-hidden="true"><div class="strength-bar" id="strength-bar"></div></div>
+          {{ field(pw_form.confirm, attrs={'autocomplete': 'new-password', 'required': True, 'data-match': 'pw-password'}) }}
+          {{ pw_form.submit(class_='btn btn-outline-primary') }}
+        </form>
+      </div>
+    </div>
+    <div class="card mb-4" id="api">
+      <div class="card-header"><h2 class="h6 mb-0">API access</h2></div>
+      <div class="card-body small">
+        <p>Use a personal token to reach the <a href="{{ url_for('api.index') }}">REST API</a> from other apps: send it as <code>Authorization: Bearer &lt;token&gt;</code>.</p>
+        {% set new_token = session.pop('new_api_token', None) %}
+        {% if new_token %}
+        <div class="alert alert-success"><div class="fw-semibold mb-1">Your new token (copy it now):</div>
+          <div class="input-group"><input class="form-control font-monospace" id="api-token" value="{{ new_token }}" readonly>
+            <button class="btn btn-outline-secondary" type="button" data-copy="#api-token">Copy</button></div></div>
+        {% endif %}
+        <div class="d-flex gap-2">
+          <form method="post" action="{{ url_for('main.api_token') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-outline-primary" type="submit">{{ 'Replace token' if current_user.api_token_hash else 'Create token' }}</button></form>
+          {% if current_user.api_token_hash %}
+          <form method="post" action="{{ url_for('main.revoke_api_token') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-outline-danger" type="submit">Revoke</button></form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card mb-4">
+      <div class="card-header"><h2 class="h6 mb-0"><i class="bi bi-shield-lock me-1"></i>Your data (POPIA)</h2></div>
+      <div class="card-body small">
+        <p>You agreed to the <a href="{{ url_for('main.privacy') }}">privacy notice</a> on {{ current_user.consent_at|localtime('%d %b %Y') if current_user.consent_at else '—' }}.</p>
+        <p>You can download everything we hold about you at any time.</p>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('main.export_data') }}"><i class="bi bi-download me-1"></i>Download my data (JSON)</a>
+      </div>
+    </div>
+    <div class="card border-danger-subtle">
+      <div class="card-header"><h2 class="h6 mb-0 text-danger">Delete my account</h2></div>
+      <div class="card-body small">
+        <p>Your name, email, student number, phone and room are removed and you are signed out. The repair records stay (without your details) because the residence must keep maintenance history for the building.</p>
+        <form method="post" action="{{ url_for('main.delete_account') }}" data-confirm="Delete your account? This can't be undone.">
+          {{ delete_form.hidden_tag() }}
+          {{ field(delete_form.password, attrs={'autocomplete': 'current-password', 'required': True}) }}
+          {{ delete_form.submit(class_='btn btn-sm btn-danger') }}
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

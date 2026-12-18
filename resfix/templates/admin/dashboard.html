@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_macros.html" import stat, status_badge, priority_badge, due with context %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div><h1 class="h3 mb-0">Maintenance overview</h1><p class="text-body-secondary mb-0">All residences</p></div>
+  <div class="d-flex gap-2">
+    <form method="post" action="{{ url_for('admin.housekeeping') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-outline-secondary btn-sm" type="submit" title="Close resolved requests not confirmed within 7 days"><i class="bi bi-archive me-1"></i>Auto-close stale</button></form>
+    <a class="btn btn-outline-primary btn-sm" href="{{ url_for('admin.export_csv') }}"><i class="bi bi-filetype-csv me-1"></i>Export all (CSV)</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  {{ stat('Open', summary.open, 'hourglass-split', 'primary', url_for('admin.all_requests', status='open')) }}
+  {{ stat('Unassigned', summary.unassigned, 'person-exclamation', 'warning', url_for('admin.all_requests', status='submitted')) }}
+  {{ stat('Overdue', summary.overdue, 'alarm', 'danger', url_for('admin.all_requests', status='overdue')) }}
+  {{ stat('Avg. time to fix', (summary.avg_resolution_hours ~ ' h') if summary.avg_resolution_hours else None, 'speedometer2', 'info', None, (summary.sla_percent ~ '% within deadline') if summary.sla_percent is not none else None) }}
+  {{ stat('Satisfaction', (summary.avg_rating ~ ' / 5') if summary.avg_rating else None, 'star', 'success', None, summary.rating_count ~ ' ratings') }}
+</div>
+
+<div class="row g-4 mb-4 align-items-start">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">Needs a technician</h2>
+        <a class="small" href="{{ url_for('admin.all_requests', status='submitted') }}">All unassigned</a>
+      </div>
+      {% if unassigned %}
+      <form method="post" action="{{ url_for('admin.bulk_assign') }}" id="bulk-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <ul class="list-group list-group-flush">
+          {% for r in unassigned %}
+          <li class="list-group-item d-flex gap-3 align-items-start">
+            <input class="form-check-input mt-1" type="checkbox" name="request_ids" value="{{ r.id }}" checked aria-label="Select {{ r.reference }}">
+            <div class="flex-grow-1">
+              <a class="fw-semibold" href="{{ url_for('tickets.detail', request_id=r.id) }}">{{ r.title }}</a> {{ priority_badge(r) }}
+              <div class="small text-body-secondary">{{ r.reference }} · {{ r.location_label }} · {{ r.created_at|timeago }}</div>
+              {% if suggestions[r.id] %}<div class="small"><i class="bi bi-lightbulb text-warning"></i> Suggested: {{ suggestions[r.id].full_name }}</div>{% endif %}
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        <div class="card-footer d-flex flex-wrap gap-2 align-items-center">
+          <label class="small" for="bulk-tech">Assign selected to</label>
+          <select class="form-select form-select-sm w-auto" name="technician_id" id="bulk-tech">
+            <option value="">Suggested technician</option>
+            {% for t in technicians %}<option value="{{ t.id }}">{{ t.full_name }} ({{ t.open_job_count }} open)</option>{% endfor %}
+          </select>
+          <button class="btn btn-sm btn-primary" type="submit">Assign</button>
+        </div>
+      </form>
+      {% else %}
+      <div class="card-body text-center text-body-secondary"><i class="bi bi-check2-all fs-2"></i><p class="mb-0">Every request has a technician.</p></div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0 text-danger"><i class="bi bi-alarm me-1"></i>Overdue</h2>
+        <a class="small" href="{{ url_for('admin.all_requests', status='overdue') }}">All overdue</a>
+      </div>
+      {% if overdue %}
+      <ul class="list-group list-group-flush">
+        {% for r in overdue %}
+        <li class="list-group-item">
+          <div class="d-flex justify-content-between gap-2">
+            <a class="fw-semibold" href="{{ url_for('tickets.detail', request_id=r.id) }}">{{ r.title }}</a> {{ status_badge(r) }}
+          </div>
+          <div class="small text-body-secondary">{{ r.reference }} · {{ r.location_label }} · {{ r.assignee.full_name if r.assignee else 'unassigned' }}</div>
+          <div>{{ due(r) }}</div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="card-body text-center text-body-secondary"><i class="bi bi-emoji-smile fs-2"></i><p class="mb-0">Nothing overdue.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8"><div class="card h-100"><div class="card-header"><h2 class="h6 mb-0">Last 30 days</h2></div>
+    <div class="card-body"><div class="chart-box"><canvas id="chart-trend" aria-label="Requests opened and resolved per day" role="img"></canvas></div></div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header"><h2 class="h6 mb-0">By status</h2></div>
+    <div class="card-body"><div class="chart-box"><canvas id="chart-status" aria-label="Requests by status" role="img"></canvas></div></div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header"><h2 class="h6 mb-0">By category</h2></div>
+    <div class="card-body"><div class="chart-box tall"><canvas id="chart-category" aria-label="Requests by category" role="img"></canvas></div></div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header"><h2 class="h6 mb-0">By residence</h2></div>
+    <div class="card-body"><div class="chart-box tall"><canvas id="chart-residence" aria-label="Requests by residence" role="img"></canvas></div></div></div></div>
+</div>
+<script type="application/json" id="chart-data">{{ chart_data|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

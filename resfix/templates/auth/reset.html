@@ -1,0 +1,13 @@
+{% extends "auth/_shell.html" %}
+{% from "_macros.html" import field with context %}
+{% block title %}Choose a new password{% endblock %}
+{% block card %}
+<h1 class="h3 mb-4">Choose a new password</h1>
+<form method="post" novalidate class="needs-validation">
+  {{ form.hidden_tag() }}
+  {{ field(form.password, attrs={'autocomplete': 'new-password', 'required': True, 'data-strength': 'true'}) }}
+  <div class="strength mb-3" aria-hidden="true"><div class="strength-bar" id="strength-bar"></div></div>
+  {{ field(form.confirm, attrs={'autocomplete': 'new-password', 'required': True, 'data-match': 'password'}) }}
+  <button class="btn btn-primary w-100" type="submit">Set new password</button>
+</form>
+{% endblock %}

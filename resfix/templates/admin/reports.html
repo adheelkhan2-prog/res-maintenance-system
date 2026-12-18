@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <h1 class="h3 mb-0">Reports</h1>
+  <div class="d-flex gap-2">
+    <button class="btn btn-outline-secondary btn-sm" type="button" data-print><i class="bi bi-printer me-1"></i>Print</button>
+    <a class="btn btn-outline-primary btn-sm" href="{{ url_for('admin.export_csv') }}"><i class="bi bi-filetype-csv me-1"></i>Full records (CSV)</a>
+  </div>
+</div>
+<div class="row g-3 mb-4">
+  {% for label, value in [('Requests all-time', summary.total), ('Resolved in last 30 days', summary.resolved_30d), ('Average hours to fix', summary.avg_resolution_hours), ('Fixed within deadline', (summary.sla_percent ~ '%') if summary.sla_percent is not none else None), ('Average rating', summary.avg_rating), ('Emergencies open', summary.emergency_open)] %}
+  <div class="col-6 col-md-4 col-xl-2"><div class="card card-body text-center"><div class="h4 mb-0">{{ value if value is not none else '—' }}</div><div class="small text-body-secondary">{{ label }}</div></div></div>
+  {% endfor %}
+</div>
+
+<div class="card mb-4"><div class="card-header"><h2 class="h6 mb-0">Last 90 days</h2></div>
+  <div class="card-body"><div class="chart-box"><canvas id="chart-trend" role="img" aria-label="Requests opened and resolved per day, last 90 days"></canvas></div></div></div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card h-100"><div class="card-header"><h2 class="h6 mb-0">Technician performance</h2></div>
+      <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Technician</th><th class="text-end">Open</th><th class="text-end">Fixed</th><th class="text-end">Avg hours</th><th class="text-end">Rating</th><th class="text-end">Hours worked</th></tr></thead>
+        <tbody>{% for p in performance %}<tr>
+          <td><a href="{{ url_for('admin.all_requests', technician=p.technician.id) }}">{{ p.technician.full_name }}</a>{% if not p.technician.is_active_account %} <span class="badge text-bg-secondary">inactive</span>{% endif %}</td>
+          <td class="text-end">{{ p.open }}</td><td class="text-end">{{ p.resolved }}</td><td class="text-end">{{ p.avg_hours if p.avg_hours is not none else '—' }}</td>
+          <td class="text-end">{{ p.avg_rating if p.avg_rating else '—' }}</td><td class="text-end">{{ (p.minutes / 60)|round(1) }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100"><div class="card-header"><h2 class="h6 mb-0">Repeat-fault rooms</h2></div>
+      <div class="card-body">
+        <p class="small text-body-secondary">Rooms with more than one request. Repeat faults usually mean something should be replaced, not repaired again.</p>
+        {% if hotspots %}<ul class="list-group list-group-flush">{% for room, n in hotspots %}<li class="list-group-item d-flex justify-content-between px-0"><span>{{ room.label }}</span><span class="badge text-bg-warning">{{ n }}</span></li>{% endfor %}</ul>
+        {% else %}<p class="mb-0 small">None yet.</p>{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6"><div class="card"><div class="card-header"><h2 class="h6 mb-0">By category</h2></div>
+    <ul class="list-group list-group-flush">{% for k, v in by_category.items() %}<li class="list-group-item d-flex justify-content-between"><span>{{ k }}</span><span>{{ v }}</span></li>{% endfor %}</ul></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-header"><h2 class="h6 mb-0">By residence</h2></div>
+    <ul class="list-group list-group-flush">{% for k, v in by_residence.items() %}<li class="list-group-item d-flex justify-content-between"><span>{{ k }}</span><span>{{ v }}</span></li>{% endfor %}</ul></div></div>
+</div>
+<script type="application/json" id="chart-data">{{ {'trend': trend}|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

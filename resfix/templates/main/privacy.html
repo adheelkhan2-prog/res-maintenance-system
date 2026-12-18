@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Privacy notice{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8 prose">
+<h1 class="h3">Privacy notice</h1>
+<p class="text-body-secondary">How ResFix handles personal information under the Protection of Personal Information Act 4 of 2013 (POPIA).</p>
+
+<h2 class="h5">What we collect</h2>
+<ul>
+  <li><strong>Residents:</strong> name, student number, email, optional cell number, residence and room.</li>
+  <li><strong>Staff:</strong> name, email, optional cell number, role and skills.</li>
+  <li><strong>Requests:</strong> what is broken, where, photos you choose to add, messages, and when you are usually in.</li>
+  <li><strong>Security records:</strong> sign-in times and the IP address of actions in the audit log.</li>
+</ul>
+
+<h2 class="h5">Why (purpose specification)</h2>
+<p>Only to receive, assign, fix and keep a record of maintenance faults in the residences, to contact you about your request, and to report on maintenance performance. It is never sold, used for marketing or shared outside residence management and its maintenance staff.</p>
+
+<h2 class="h5">Who can see it (minimality and security)</h2>
+<ul>
+  <li>Residents see only their own requests.</li>
+  <li>Technicians see only the jobs assigned to them, including the room number and your contact details for that job.</li>
+  <li>Residence administrators see all requests to manage them.</li>
+  <li>Passwords are stored as bcrypt hashes and nobody, including administrators, can read them. Photos are only served to people who may see the request.</li>
+</ul>
+
+<h2 class="h5">How long we keep it (retention)</h2>
+<p>Maintenance records are kept for building history. When you delete your account, your personal details are removed from those records straight away.</p>
+
+<h2 class="h5">Your rights</h2>
+<ul>
+  <li><strong>Access:</strong> download all your data from your profile page.</li>
+  <li><strong>Correction:</strong> update your details on your profile page.</li>
+  <li><strong>Deletion:</strong> delete your account from your profile page.</li>
+  <li><strong>Objection / complaint:</strong> contact the residence office, or the Information Regulator (South Africa).</li>
+</ul>
+</div></div>
+{% endblock %}

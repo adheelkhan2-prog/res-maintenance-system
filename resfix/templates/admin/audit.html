@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pagination with context %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">Audit log</h1>
+<p class="text-body-secondary">Every sign-in, change and export, kept for accountability.</p>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-4"><label class="visually-hidden" for="action">Action</label>
+    <select class="form-select form-select-sm" name="action" id="action"><option value="">All actions</option>
+      {% for a in ['auth', 'request', 'user', 'profile', 'export', 'residence', 'category', 'announcement'] %}<option value="{{ a }}" {% if request.args.get('action') == a %}selected{% endif %}>{{ a|capitalize }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><button class="btn btn-sm btn-primary" type="submit">Filter</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0 small">
+  <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Item</th><th>Details</th><th>IP</th></tr></thead>
+  <tbody>{% for e in items.items %}<tr>
+    <td class="text-nowrap">{{ e.created_at|localtime('%d %b %Y %H:%M') }}</td>
+    <td>{{ e.user.full_name if e.user else 'System' }}</td>
+    <td><code>{{ e.action }}</code></td>
+    <td>{% if e.entity_type == 'MaintenanceRequest' and e.entity_id %}<a href="{{ url_for('tickets.detail', request_id=e.entity_id) }}">request #{{ e.entity_id }}</a>{% elif e.entity_type %}{{ e.entity_type }} #{{ e.entity_id }}{% endif %}</td>
+    <td>{{ e.details or '' }}</td><td>{{ e.ip_address or '' }}</td>
+  </tr>{% else %}<tr><td colspan="6" class="text-center text-body-secondary py-4">Nothing logged yet.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{{ pagination(items) }}
+{% endblock %}

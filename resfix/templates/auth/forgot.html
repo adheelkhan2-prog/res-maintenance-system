@@ -1,0 +1,13 @@
+{% extends "auth/_shell.html" %}
+{% from "_macros.html" import field with context %}
+{% block title %}Forgot password{% endblock %}
+{% block card %}
+<h1 class="h3 mb-1">Forgot your password?</h1>
+<p class="text-body-secondary mb-4">We'll email you a link to choose a new one. It works for one hour.</p>
+<form method="post" novalidate class="needs-validation">
+  {{ form.hidden_tag() }}
+  {{ field(form.email, attrs={'autocomplete': 'email', 'required': True, 'autofocus': True}) }}
+  <button class="btn btn-primary w-100" type="submit">Send reset link</button>
+</form>
+<p class="text-center small mt-4 mb-0"><a href="{{ url_for('auth.login') }}">Back to sign in</a></p>
+{% endblock %}
