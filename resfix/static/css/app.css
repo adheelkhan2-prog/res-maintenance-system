@@ -1,8 +1,8 @@
 /* ResFix theme on top of Bootstrap 5.3. Deep teal for trust, warm amber as the accent. */
 @font-face {
-  font-family: "Plus Jakarta Sans";
-  src: url("../vendor/fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2");
-  font-weight: 200 800;
+  font-family: "Schibsted Grotesk";
+  src: url("../vendor/fonts/schibsted-grotesk-latin-wght-normal.woff2") format("woff2");
+  font-weight: 400 900;
   font-style: normal;
   font-display: swap;
 }
@@ -24,7 +24,7 @@
   --bs-link-color-rgb: 11, 106, 115;
   --bs-link-hover-color: #084e55;
   --bs-body-bg: var(--rf-bg);
-  --bs-body-font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bs-body-font-family: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --bs-border-radius: .65rem;
   --bs-border-radius-lg: 1rem;
   --bs-border-color-translucent: rgba(18, 48, 50, .11);
@@ -49,10 +49,10 @@
   --bs-tertiary-bg: #172022;
 }
 
-body { min-height: 100vh; display: flex; flex-direction: column; font-feature-settings: "cv11"; -webkit-font-smoothing: antialiased; }
+body { min-height: 100vh; display: flex; flex-direction: column; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, .h1, .h2, .h3, .display-5 { font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
 h4, h5, h6, .h4, .h5, .h6 { font-weight: 650; letter-spacing: -.01em; }
-.stat-value, .table td, .badge, .chart-box { font-variant-numeric: tabular-nums; }
+.table td, .badge, .chart-box { font-variant-numeric: tabular-nums; }
 ::selection { background: rgba(255, 179, 71, .45); color: inherit; }
 :focus-visible { outline-color: var(--bs-primary); }
 .btn { font-weight: 600; }
@@ -197,7 +197,7 @@ a.stat-card:hover { box-shadow: var(--rf-shadow-lift); transform: translateY(-2p
 /* ---- landing ---- */
 .hero { position: relative; overflow: hidden; color: #fff; background: radial-gradient(900px 420px at 90% 0%, rgba(255, 179, 71, .28), transparent 60%), linear-gradient(160deg, var(--rf-nav) 0%, #0f6a72 60%, #127a80 100%); }
 .hero::after { content: ""; position: absolute; inset: auto 0 0 0; height: 1px; background: rgba(255, 255, 255, .12); }
-.hero-title { font-size: clamp(2.4rem, 1.6rem + 3vw, 3.9rem); font-weight: 800; line-height: 1.04; letter-spacing: -.025em; word-spacing: .06em; }
+.hero-title { font-size: clamp(2.4rem, 1.6rem + 3vw, 3.9rem); font-weight: 800; line-height: 1.04; letter-spacing: -.025em; text-wrap: balance; }
 .hero-title span { color: var(--rf-accent); }
 .hero-lead { font-size: 1.15rem; line-height: 1.6; color: rgba(255, 255, 255, .82); max-width: 34rem; }
 .hero-note { font-size: .9rem; color: rgba(255, 255, 255, .7); }

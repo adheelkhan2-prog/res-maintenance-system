@@ -63,7 +63,7 @@ Deadlines by urgency: emergency 4 hours, high 24 hours, medium 3 days, low 7 day
 
 ## Tech stack
 
-- **Front end:** HTML5, CSS3, JavaScript, Bootstrap 5, Bootstrap Icons, Chart.js and the Plus Jakarta Sans font (all served
+- **Front end:** HTML5, CSS3, JavaScript, Bootstrap 5, Bootstrap Icons, Chart.js and the Schibsted Grotesk font (all served
   locally, no CDN).
 - **Back end:** Python 3.12, Flask (application factory and blueprints), Flask-SQLAlchemy, Flask-Login,
   Flask-WTF, Flask-Bcrypt.
@@ -156,5 +156,5 @@ docs/                proposal, architecture, database, API, security, testing, d
 
 ## Licence
 
-MIT. See `LICENSE`. Bootstrap, Bootstrap Icons and Chart.js are MIT licensed, and the Plus Jakarta Sans font is
+MIT. See `LICENSE`. Bootstrap, Bootstrap Icons and Chart.js are MIT licensed, and the Schibsted Grotesk font is
 under the SIL Open Font License; their licences are in `resfix/static/vendor`.
