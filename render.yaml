@@ -1,0 +1,34 @@
+# One-click deploy on Render (https://render.com): New > Blueprint > pick this repository.
+# Creates a free PostgreSQL database and the web service, wires DATABASE_URL and a random SECRET_KEY,
+# and loads the demo data on first start so the site can be tried straight away.
+databases:
+  - name: resfix-db
+    plan: free
+    databaseName: resfix
+    user: resfix
+
+services:
+  - type: web
+    name: resfix
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn wsgi:app --workers 2 --threads 4 --bind 0.0.0.0:$PORT
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: FLASK_ENV_NAME
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: resfix-db
+          property: connectionString
+      - key: SEED_DEMO_DATA
+        value: "true"
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: UPLOAD_FOLDER
+        value: /tmp/resfix-uploads
