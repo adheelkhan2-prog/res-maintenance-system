@@ -138,7 +138,7 @@ a.stat-card:hover { box-shadow: 0 8px 24px rgba(16, 24, 40, .08); transform: tra
 /* ---- tables ---- */
 .request-table th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--bs-secondary-color); font-weight: 600; white-space: nowrap; }
 .table { --bs-table-bg: transparent; }
-.row-overdue td:first-child { box-shadow: inset 3px 0 0 #c62f3d; }
+.row-overdue td { background: rgba(198, 47, 61, .06); }
 
 /* ---- landing ---- */
 .hero { background: radial-gradient(1200px 400px at 85% -10%, rgba(255, 179, 71, .22), transparent 60%), linear-gradient(180deg, rgba(var(--bs-primary-rgb), .08), transparent); }
