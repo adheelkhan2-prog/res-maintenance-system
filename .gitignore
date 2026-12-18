@@ -11,3 +11,4 @@ htmlcov/
 test-results/
 *.db
 .DS_Store
+_site/

@@ -1,0 +1,11 @@
+/* Only used by the static online demo (scripts/build_demo.py). */
+.demo-banner { background: var(--rf-accent); color: #3b2500; font-size: .9rem; padding: .5rem 0; }
+.demo-banner .container-xl { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; }
+.demo-switch { display: flex; flex-wrap: wrap; gap: .35rem; }
+.demo-chip { display: inline-block; padding: .2rem .7rem; border-radius: 999px; background: rgba(59, 37, 0, .12); color: #3b2500; font-weight: 650; text-decoration: none; }
+.demo-chip:hover { background: rgba(59, 37, 0, .22); color: #3b2500; text-decoration: none; }
+.demo-chip-plain { background: transparent; border: 1px solid rgba(59, 37, 0, .3); }
+.demo-toast { position: fixed; left: 50%; bottom: 1.5rem; z-index: 3000; transform: translate(-50%, 1rem); opacity: 0; max-width: min(92vw, 30rem); padding: .8rem 1.1rem; border-radius: .8rem; background: var(--rf-nav); color: #fff; box-shadow: var(--rf-shadow-lift); transition: opacity .25s ease, transform .25s cubic-bezier(.2, .7, .2, 1); }
+.demo-toast.show { opacity: 1; transform: translate(-50%, 0); }
+.demo-unavailable-icon { width: 64px; height: 64px; margin: 0 auto; border-radius: 18px; display: grid; place-items: center; font-size: 1.8rem; background: rgba(var(--bs-primary-rgb), .1); color: var(--bs-primary); }
+@media (prefers-reduced-motion: reduce) { .demo-toast { transition: none; } }

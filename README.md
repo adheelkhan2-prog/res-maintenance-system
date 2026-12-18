@@ -6,6 +6,9 @@ has a deadline set by its urgency, a full history and a record of who did what.
 
 PBDV301 / PBDE401 Project 1 (Web-Based Application Project), Group 20 & 4.
 
+**▶ [Try the live demo in your browser](https://adheelkhan2-prog.github.io/res-maintenance-system/)** (example data,
+no sign-up: look around as a student, a technician or the residence office)
+
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/adheelkhan2-prog/res-maintenance-system)
 
 ![Maintenance overview](docs/screenshots/admin-dashboard.png)
@@ -127,6 +130,11 @@ Set `TEST_DATABASE_URL` to run the suite against PostgreSQL. See [docs/testing.m
 PostgreSQL database and the web service, generates a secret key and loads the demo data.
 
 **PythonAnywhere:** step-by-step in [docs/deployment.md](docs/deployment.md).
+
+**Online demo:** the **Online demo** workflow builds a read-only copy of the app with the demo data
+(`scripts/build_demo.py`: it signs in as each role and saves every page) and publishes it to GitHub Pages on every
+push to `main` and every Monday. Forms are shown but nothing is saved. Turn it on once under Settings → Pages →
+Source: GitHub Actions.
 
 ## Project structure
 

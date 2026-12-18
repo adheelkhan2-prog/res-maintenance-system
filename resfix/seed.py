@@ -19,6 +19,7 @@ from .models import (
     Comment,
     Feedback,
     MaintenanceRequest,
+    Notification,
     Priority,
     Residence,
     Role,
@@ -284,9 +285,36 @@ def seed(rng=None):
              "If your room still has no power 30 minutes after power returns, report it under Electrical.",
         level="info", author=admin, starts_at=now - timedelta(days=2), ends_at=now + timedelta(days=14)))
     db.session.flush()
+    _seed_notifications(now)
     # set "last updated" from the history (onupdate would otherwise stamp every row with now)
     db.session.execute(sa_update(MaintenanceRequest).values(updated_at=func.coalesce(
         MaintenanceRequest.closed_at, MaintenanceRequest.resolved_at, MaintenanceRequest.started_at,
         MaintenanceRequest.assigned_at, MaintenanceRequest.created_at)))
     db.session.commit()
     return {"users": User.query.count(), "requests": MaintenanceRequest.query.count()}
+
+
+def _seed_notifications(now):
+    """The bell messages people would have received over the last ten days (older ones already read)."""
+    since = now - timedelta(days=10)
+    admins = User.query.filter_by(role=Role.ADMIN).all()
+    changes = (StatusChange.query.filter(StatusChange.created_at >= since)
+               .order_by(StatusChange.created_at).all())
+    for change in changes:
+        req = change.request
+        link = f"/requests/{req.id}"
+        read = change.created_at < now - timedelta(days=2)
+        label = Status.LABELS[change.to_status].lower()
+        notes = []
+        if change.to_status == Status.SUBMITTED:
+            notes += [(a, f"New request {req.reference}: {req.title}") for a in admins]
+        elif change.user_id != req.requester_id:
+            notes.append((req.requester, f"{req.reference} {req.title} is now {label}."))
+        if change.to_status == Status.ASSIGNED and req.assignee:
+            notes.append((req.assignee, f"New job {req.reference}: {req.title}"))
+        if change.to_status == Status.CLOSED and req.assignee:
+            notes.append((req.assignee, f"{req.reference} was confirmed fixed by the resident."))
+        for user, message in notes:
+            if user is not None:
+                db.session.add(Notification(user_id=user.id, request_id=req.id, message=message[:255], link=link,
+                                            is_read=read, created_at=change.created_at))
