@@ -13,8 +13,14 @@ ResFix runs on any host that runs Python 3.10+ (WSGI entry point `wsgi:app`).
 5. For a real deployment set `SEED_DEMO_DATA` to `false`, then create the first administrator in the Render shell:
    `flask --app wsgi create-admin`.
 
-Note: Render's free web service has no persistent disk, so uploaded photos are lost when the service restarts.
-Attach a Render disk and point `UPLOAD_FOLDER` at it for permanent photo storage.
+Notes:
+- Photos are stored in the database, so they survive restarts even though Render's free web service has no disk.
+- Render's free web service sleeps after 15 minutes without visitors (the first page then takes about a minute),
+  and the free PostgreSQL database expires after 30 days. The GitHub Pages demo is the always-on link.
+- Resolved requests the resident never confirms are closed automatically (checked at most once an hour while the
+  site is in use), so no cron job is needed on Render.
+- Without email settings, residents still get in-app notifications, and "Forgot password" tells them to ask the
+  residence office: an administrator can set a temporary password from the user's page.
 
 ## PythonAnywhere
 
@@ -47,7 +53,8 @@ Map `/static/` to `/home/<you>/<repo>/resfix/static`. Add a daily scheduled task
 | `FLASK_ENV_NAME` | `development`, `production` | development (production on Render/PythonAnywhere) |
 | `SESSION_COOKIE_SECURE` | send cookies over HTTPS only | true in production |
 | `SEED_DEMO_DATA` | load demo data on first start | false |
-| `UPLOAD_FOLDER` | where photos are stored | `instance/uploads` |
+| `UPLOAD_FOLDER` | older photos saved as files (new photos are kept in the database) | `instance/uploads` |
+| `APP_BASE_URL` | public site address, for links in emails sent by `flask housekeeping` | empty |
 | `MAIL_*` | SMTP settings for email notifications | emails go to the log |
 
 ## Scheduled job

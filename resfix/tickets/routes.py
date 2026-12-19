@@ -1,5 +1,16 @@
 """Maintenance requests: residents submit and track them; staff act on them from the same detail page."""
-from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, send_from_directory, url_for
+from flask import (
+    Blueprint,
+    Response,
+    abort,
+    current_app,
+    flash,
+    redirect,
+    render_template,
+    request,
+    send_from_directory,
+    url_for,
+)
 from flask_login import current_user, login_required
 from sqlalchemy import or_
 
@@ -19,7 +30,6 @@ from ..models import (
     utcnow,
 )
 from ..services.audit import log_action
-from ..services.notify import notify, notify_admins
 from ..services.uploads import UploadError, delete_file, save_photo
 from ..services.workflow import (
     WorkflowError,
@@ -27,6 +37,7 @@ from ..services.workflow import (
     change_status,
     create_request,
     find_duplicates,
+    post_comment,
     reopen,
     suggest_technician,
 )
@@ -194,20 +205,7 @@ def comment(request_id):
     req = get_visible_request(request_id)
     form = CommentForm()
     if form.validate_on_submit():
-        internal = bool(form.is_internal.data) and not current_user.is_student
-        db.session.add(Comment(request=req, author_id=current_user.id, body=form.body.data, is_internal=internal))
-        req.updated_at = utcnow()
-        if not internal:
-            if current_user.id == req.requester_id:
-                if req.assignee is not None:
-                    notify(req.assignee, f"New message from the resident on {req.reference}.", req,
-                           email_subject=f"Message on {req.reference}")
-                else:
-                    notify_admins(f"New message from the resident on {req.reference}.", req)
-            elif req.requester is not None:
-                notify(req.requester, f"{current_user.full_name} replied on {req.reference}: {form.body.data[:120]}",
-                       req, email_subject=f"New message on {req.reference}")
-        log_action("request.comment", req, "internal" if internal else "public")
+        post_comment(req, current_user, form.body.data, form.is_internal.data)
         db.session.commit()
         flash("Message added.", "success")
     else:
@@ -241,6 +239,8 @@ def photo(attachment_id):
     att = db.session.get(Attachment, attachment_id) or abort(404)
     if not can_view_request(current_user, att.request):
         abort(403)
+    if att.data is not None:
+        return Response(att.data, mimetype=att.mime_type, headers={"Cache-Control": "private, max-age=3600"})
     return send_from_directory(current_app.config["UPLOAD_FOLDER"], att.stored_name, mimetype=att.mime_type,
                                max_age=0)
 
@@ -279,9 +279,8 @@ def cancel(request_id):
             flash("Work has already started on this request, so it can't be cancelled. Send a message instead.",
                   "warning")
         else:
-            change_status(req, Status.CANCELLED, current_user, form.reason.data or "Cancelled by resident")
-            if req.assignee is not None:
-                notify(req.assignee, f"{req.reference} was cancelled by the resident.", req, email=False)
+            change_status(req, Status.CANCELLED, current_user, form.reason.data or "Cancelled by resident",
+                          assignee_message=f"{req.reference} was cancelled by the resident.")
             db.session.commit()
             flash("Request cancelled.", "info")
     return redirect(url_for("tickets.detail", request_id=req.id))
@@ -297,10 +296,8 @@ def confirm(request_id):
     elif form.validate_on_submit():
         if req.feedback is None:
             db.session.add(Feedback(request=req, rating=form.rating.data, comment=form.comment.data or None))
-        change_status(req, Status.CLOSED, current_user, f"Confirmed fixed by resident ({form.rating.data}/5)")
-        if req.assignee is not None:
-            notify(req.assignee, f"{req.reference} was confirmed fixed and rated {form.rating.data}/5.", req,
-                   email=False)
+        change_status(req, Status.CLOSED, current_user, f"Confirmed fixed by resident ({form.rating.data}/5)",
+                      assignee_message=f"{req.reference} was confirmed fixed and rated {form.rating.data}/5.")
         db.session.commit()
         flash("Thanks for the feedback. The request is closed.", "success")
     else:

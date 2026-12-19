@@ -25,7 +25,7 @@
       <form method="post" novalidate class="needs-validation">
         {{ form.hidden_tag() }}
         {{ field(form.name, attrs={'required': True}) }}
-        {{ field(form.code, attrs={'required': True, 'pattern': '[A-Za-z0-9-]+', 'maxlength': 12}) }}
+        {{ field(form.code, attrs={'required': True, 'pattern': '[A-Za-z0-9\\-]+', 'maxlength': 12}) }}
         {{ field(form.campus, attrs={'required': True}) }}
         {{ field(form.address) }}
         <button class="btn btn-primary" type="submit">Add</button>

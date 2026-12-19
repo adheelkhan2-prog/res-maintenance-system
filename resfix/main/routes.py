@@ -5,6 +5,7 @@ import secrets
 from flask import Blueprint, Response, flash, jsonify, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, logout_user
 
+from ..decorators import can_view_request, safe_referrer
 from ..extensions import db
 from ..models import MaintenanceRequest, Notification, Residence, Role, Room, Status, User
 from ..services import reports
@@ -80,6 +81,11 @@ def open_notification(note_id):
     note = Notification.query.filter_by(id=note_id, user_id=current_user.id).first_or_404()
     note.is_read = True
     db.session.commit()
+    req = db.session.get(MaintenanceRequest, note.request_id) if note.request_id else None
+    if note.request_id and (req is None or not can_view_request(current_user, req)):
+        # e.g. the job was reassigned to another technician, or the request was deleted
+        flash("You no longer have access to that request.", "info")
+        return redirect(url_for("main.notifications"))
     return redirect(note.link or url_for("main.notifications"))
 
 
@@ -90,7 +96,7 @@ def read_all():
     db.session.commit()
     if request.accept_mimetypes.best == "application/json":
         return jsonify(unread=0)
-    return redirect(request.referrer or url_for("main.notifications"))
+    return redirect(safe_referrer(url_for("main.notifications")))
 
 
 # --- profile --------------------------------------------------------------------

@@ -1,5 +1,5 @@
-"""Photo uploads. Files are checked by their content (magic bytes), not just the extension,
-renamed to a random name and stored outside the static folder so only authorised users can view them."""
+"""Photo uploads. Files are checked by their content (magic bytes), not just the extension, and stored in the
+database (not the static folder), so they survive restarts and only authorised users can view them."""
 import os
 import secrets
 
@@ -46,15 +46,13 @@ def save_photo(file_storage, request_obj, user):
         raise UploadError(f"{original}: photos must be smaller than 5 MB.")
 
     mime, safe_ext = kind
-    folder = current_app.config["UPLOAD_FOLDER"]
-    os.makedirs(folder, exist_ok=True)
     stored = secrets.token_hex(16) + safe_ext
-    file_storage.save(os.path.join(folder, stored))
     return Attachment(request=request_obj, uploaded_by_id=user.id, stored_name=stored,
-                      original_name=original[:255], mime_type=mime, size_bytes=size)
+                      original_name=original[:255], mime_type=mime, size_bytes=size, data=file_storage.stream.read())
 
 
 def delete_file(stored_name):
+    """Photos uploaded before they were kept in the database lived in UPLOAD_FOLDER."""
     path = os.path.join(current_app.config["UPLOAD_FOLDER"], stored_name)
     if os.path.exists(path):
         os.remove(path)

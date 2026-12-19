@@ -12,10 +12,10 @@ from flask_login import current_user
 from flask_wtf.csrf import ValidationError, validate_csrf
 
 from ..extensions import csrf, db
-from ..models import Category, Comment, MaintenanceRequest, Notification, Priority, Residence, Role, Room, Status, User
+from ..models import Category, MaintenanceRequest, Notification, Priority, Residence, Role, Room, Status, User
 from ..services import reports
 from ..services.audit import log_action
-from ..services.workflow import WorkflowError, assign, change_status, create_request
+from ..services.workflow import WorkflowError, assign, change_status, create_request, post_comment
 from ..tickets.routes import filtered_requests
 
 bp = Blueprint("api", __name__)
@@ -259,7 +259,8 @@ def delete(request_id):
     if req.requester_id == u.id:
         if req.status not in (Status.SUBMITTED, Status.ASSIGNED):
             raise ApiError(409, "Work has started; the request can no longer be cancelled.")
-        change_status(req, Status.CANCELLED, u, "Cancelled by resident (API)")
+        change_status(req, Status.CANCELLED, u, "Cancelled by resident (API)",
+                      assignee_message=f"{req.reference} was cancelled by the resident.")
         db.session.commit()
         return jsonify(serialise(req))
     if u.is_admin:
@@ -281,10 +282,7 @@ def add_comment(request_id):
     text = str(data.get("body", "")).strip()
     if not 1 <= len(text) <= 1000:
         raise ApiError(422, "Validation failed.", {"body": "1 to 1000 characters."})
-    c = Comment(request=req, author_id=user().id, body=text,
-                is_internal=bool(data.get("internal")) and not user().is_student)
-    db.session.add(c)
-    log_action("request.comment", req, "api", user=user())
+    c = post_comment(req, user(), text, data.get("internal"))
     db.session.commit()
     return jsonify(comment_json(c)), 201
 

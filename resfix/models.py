@@ -420,6 +420,9 @@ class Attachment(db.Model):
     original_name = db.Column(db.String(255), nullable=False)
     mime_type = db.Column(db.String(40), nullable=False)
     size_bytes = db.Column(db.Integer, nullable=False)
+    # The photo itself. Kept in the database so it survives restarts on hosts without a persistent disk
+    # (Render's free plan). deferred: only loaded when the photo is actually served.
+    data = db.deferred(db.Column(db.LargeBinary))
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
 
     request = db.relationship("MaintenanceRequest", back_populates="attachments")

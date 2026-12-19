@@ -11,7 +11,7 @@ def log_action(action, entity=None, details=None, user=None):
         user = current_user
     ip = None
     if has_request_context():
-        ip = (request.headers.get("X-Forwarded-For", request.remote_addr) or "").split(",")[0].strip()[:45]
+        ip = (request.remote_addr or "")[:45]  # ProxyFix has already applied the trusted proxy's X-Forwarded-For
     entry = AuditLog(
         user_id=user.id if user is not None else None,
         action=action,

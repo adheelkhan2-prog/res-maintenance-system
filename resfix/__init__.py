@@ -5,6 +5,7 @@ blueprints (one per area of the site) and creates the tables on first run.
 """
 import logging
 import os
+import time
 
 from flask import Flask, render_template, request
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -51,11 +52,44 @@ def create_app(config_name=None, overrides=None):
     cli.register(app)
     _register_security(app)
     _register_errors(app)
+    _register_housekeeping(app)
 
     with app.app_context():
         _prepare_database(seed=os.environ.get("SEED_DEMO_DATA", "").lower() in {"1", "true", "yes"})
 
     return app
+
+
+def _register_housekeeping(app):
+    """Run the daily clean-up (auto-close of unconfirmed fixes) from normal traffic, so it needs no cron job."""
+    state = {"next": 0.0}
+
+    @app.before_request
+    def housekeeping():
+        if not app.config.get("AUTO_HOUSEKEEPING") or request.endpoint in (None, "static", "main.health"):
+            return
+        now = time.monotonic()
+        if now < state["next"]:
+            return
+        state["next"] = now + 3600
+        from .services.workflow import auto_close_resolved
+        try:
+            closed = auto_close_resolved()
+            db.session.commit()
+            if closed:
+                app.logger.info("Housekeeping closed %s unconfirmed request(s)", closed)
+        except Exception:  # never let clean-up break the page the person asked for
+            db.session.rollback()
+            app.logger.exception("Housekeeping failed")
+
+
+def _add_missing_columns():
+    """Small forward-only upgrade for databases created by an earlier version (create_all never alters tables)."""
+    columns = {c["name"] for c in db.inspect(db.engine).get_columns("attachments")}
+    if "data" not in columns:
+        blob = "BYTEA" if db.engine.dialect.name == "postgresql" else "BLOB"
+        db.session.execute(db.text(f"ALTER TABLE attachments ADD COLUMN data {blob}"))
+        db.session.commit()
 
 
 def _prepare_database(seed=False):
@@ -65,6 +99,7 @@ def _prepare_database(seed=False):
         db.session.execute(db.text("SELECT pg_advisory_lock(7310)"))
     try:
         db.create_all()
+        _add_missing_columns()
         if seed:
             from .seed import seed_if_empty
             seed_if_empty()

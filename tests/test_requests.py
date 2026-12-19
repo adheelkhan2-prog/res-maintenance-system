@@ -4,7 +4,7 @@ import os
 from resfix.extensions import db
 from resfix.models import Attachment, Feedback, MaintenanceRequest, Notification, Status, WorkLog
 
-from .conftest import login, photo_file, submit_request
+from .conftest import PNG, login, photo_file, submit_request
 
 
 def test_student_submits_request_with_photo(client, world, app):
@@ -16,11 +16,12 @@ def test_student_submits_request_with_photo(client, world, app):
     assert req.permission_to_enter and req.availability == "After 14:00"
     att = Attachment.query.one()
     assert att.mime_type == "image/png" and att.stored_name != "leak.png"
-    assert os.path.exists(os.path.join(app.config["UPLOAD_FOLDER"], att.stored_name))
+    # kept in the database, so it survives restarts on hosts without a persistent disk
+    assert att.data == PNG and not os.listdir(app.config["UPLOAD_FOLDER"])
     page = client.get(resp.headers["Location"])
     assert b"Shower drain blocked" in page.data and req.reference.encode() in page.data
     photo = client.get(f"/requests/photos/{att.id}")
-    assert photo.status_code == 200 and photo.mimetype == "image/png"
+    assert photo.status_code == 200 and photo.mimetype == "image/png" and photo.data == PNG
 
 
 def test_validation_errors_keep_the_form(client, world):

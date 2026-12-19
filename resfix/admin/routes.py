@@ -1,11 +1,12 @@
 """Admin oversight: dashboard, all requests, people, places, categories, announcements, reports, audit log."""
 import re
+import secrets
 from datetime import timedelta
 
 from flask import Blueprint, Response, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 
-from ..decorators import roles_required
+from ..decorators import roles_required, safe_referrer
 from ..extensions import db
 from ..main.routes import anonymise
 from ..models import (
@@ -23,7 +24,7 @@ from ..models import (
 )
 from ..services import reports
 from ..services.audit import log_action
-from ..services.workflow import WorkflowError, assign, auto_close_resolved, suggest_technician
+from ..services.workflow import WorkflowError, assign, auto_close_resolved, return_to_queue, suggest_technician
 from ..tickets.routes import filtered_requests
 from .forms import AnnouncementForm, CategoryForm, EditUserForm, ResidenceForm, RoomsForm, StaffForm
 
@@ -90,7 +91,7 @@ def bulk_assign():
             continue
     db.session.commit()
     flash(f"Assigned {done} request{'s' if done != 1 else ''}.", "success" if done else "warning")
-    return redirect(request.referrer or url_for("admin.dashboard"))
+    return redirect(safe_referrer(url_for("admin.dashboard")))
 
 
 @bp.route("/reports")
@@ -157,14 +158,10 @@ def edit_user(user_id):
         changes = []
         if user.role != form.role.data:
             changes.append(f"role {user.role}->{form.role.data}")
-            if user.role == Role.TECHNICIAN:
-                # hand the open jobs back to the queue
-                for job in user.assigned_requests:
-                    if job.is_open:
-                        job.assigned_to_id = None
-                        job.status = Status.SUBMITTED
         if user.is_active_account != form.is_active_account.data:
             changes.append("activated" if form.is_active_account.data else "deactivated")
+        if user.is_technician and (form.role.data != Role.TECHNICIAN or not form.is_active_account.data):
+            release_jobs(user, f"{user.full_name} is no longer available")
         user.role = form.role.data
         user.is_active_account = form.is_active_account.data
         user.skills = Category.query.filter(Category.id.in_(form.skills.data or [])).all() \
@@ -177,6 +174,24 @@ def edit_user(user_id):
                                                      MaintenanceRequest.assigned_to_id == user.id))
               .order_by(MaintenanceRequest.created_at.desc()).limit(10).all())
     return render_template("admin/user_edit.html", user=user, form=form, recent=recent)
+
+
+@bp.route("/users/<int:user_id>/password", methods=["POST"])
+def reset_password(user_id):
+    """Set a temporary password, for people who can't use the emailed reset link (or when email isn't set up)."""
+    user = db.session.get(User, user_id) or abort(404)
+    if not user.is_active_account:
+        flash("Activate the account first.", "warning")
+        return redirect(url_for("admin.edit_user", user_id=user.id))
+    temporary = "Res-" + secrets.token_urlsafe(6) + "7a"
+    user.set_password(temporary)
+    user.locked_until = None
+    user.failed_logins = 0
+    log_action("user.password_reset", user)
+    db.session.commit()
+    flash(f"Temporary password for {user.full_name}: {temporary} (give it to them in person; they can change it "
+          "on their profile page).", "success")
+    return redirect(url_for("admin.edit_user", user_id=user.id))
 
 
 @bp.route("/users/<int:user_id>/unlock", methods=["POST"])
@@ -197,6 +212,8 @@ def anonymise_user(user_id):
         flash("Use your profile page to delete your own account.", "warning")
         return redirect(url_for("admin.edit_user", user_id=user.id))
     log_action("user.anonymise", user)
+    if user.is_technician:
+        release_jobs(user, "the technician's account was removed")
     anonymise(user)
     db.session.commit()
     flash("Personal details removed. The maintenance records are kept without them.", "info")
@@ -204,6 +221,11 @@ def anonymise_user(user_id):
 
 
 # --- residences and rooms -----------------------------------------------------------
+
+def release_jobs(technician, reason):
+    for job in list(technician.assigned_requests):
+        return_to_queue(job, current_user, reason)
+
 
 def parse_room_numbers(text):
     """'101-104, 110, A12' -> ['101', '102', '103', '104', '110', 'A12']"""
@@ -225,14 +247,22 @@ def parse_room_numbers(text):
     return list(dict.fromkeys(numbers))
 
 
+def _residence_is_unique(form, own_id=None):
+    clash = Residence.query.filter(db.or_(db.func.lower(Residence.name) == form.name.data.strip().lower(),
+                                          db.func.upper(Residence.code) == form.code.data.upper()))
+    if own_id is not None:
+        clash = clash.filter(Residence.id != own_id)
+    if clash.first():
+        form.name.errors.append("A residence with this name or code already exists.")
+        return False
+    return True
+
+
 @bp.route("/residences", methods=["GET", "POST"])
 def residences():
     form = ResidenceForm()
     if form.validate_on_submit():
-        if Residence.query.filter(db.or_(Residence.name == form.name.data,
-                                         Residence.code == form.code.data.upper())).first():
-            form.name.errors.append("A residence with this name or code already exists.")
-        else:
+        if _residence_is_unique(form):
             res = Residence(name=form.name.data, code=form.code.data.upper(), campus=form.campus.data,
                             address=form.address.data or None)
             db.session.add(res)
@@ -253,7 +283,7 @@ def residence(residence_id):
     res = db.session.get(Residence, residence_id) or abort(404)
     form = ResidenceForm(obj=res, prefix="res")
     rooms_form = RoomsForm(prefix="rooms")
-    if form.submit.data and form.validate_on_submit():
+    if form.submit.data and form.validate_on_submit() and _residence_is_unique(form, res.id):
         res.name, res.code, res.campus = form.name.data, form.code.data.upper(), form.campus.data
         res.address = form.address.data or None
         log_action("residence.update", res)

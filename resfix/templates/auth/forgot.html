@@ -3,7 +3,12 @@
 {% block title %}Forgot password{% endblock %}
 {% block card %}
 <h1 class="h3 mb-1">Forgot your password?</h1>
+{% if mail_enabled %}
 <p class="text-body-secondary mb-4">We'll email you a link to choose a new one. It works for one hour.</p>
+{% else %}
+<div class="alert alert-info small mb-4" role="status">Email isn't set up on this server, so reset links can't be sent.
+  Ask the residence office to set a temporary password for you; you can change it on your profile page.</div>
+{% endif %}
 <form method="post" novalidate class="needs-validation">
   {{ form.hidden_tag() }}
   {{ field(form.email, attrs={'autocomplete': 'email', 'required': True, 'autofocus': True}) }}

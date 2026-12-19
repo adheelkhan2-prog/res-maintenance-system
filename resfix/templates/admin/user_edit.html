@@ -25,11 +25,17 @@
         {{ field(form.is_active_account) }}
         <button class="btn btn-primary" type="submit">Save</button>
       </form>
-      <p class="small text-body-secondary mt-2 mb-0">Changing a technician's role sends their open jobs back to the unassigned queue.</p>
+      <p class="small text-body-secondary mt-2 mb-0">Changing a technician's role or deactivating them sends their open jobs back to the unassigned queue.</p>
     </div></div>
     {% if user.is_locked %}
     <form method="post" action="{{ url_for('admin.unlock_user', user_id=user.id) }}" class="mb-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button class="btn btn-outline-warning btn-sm" type="submit"><i class="bi bi-unlock me-1"></i>Unlock account</button></form>
+    {% endif %}
+    {% if user.is_active_account %}
+    <form method="post" action="{{ url_for('admin.reset_password', user_id=user.id) }}" class="mb-3" data-confirm="Set a new temporary password for this person? Their current password stops working.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-outline-secondary btn-sm" type="submit"><i class="bi bi-key me-1"></i>Set a temporary password</button>
+    </form>
     {% endif %}
     {% if user.id != current_user.id and user.is_active_account %}
     <form method="post" action="{{ url_for('admin.anonymise_user', user_id=user.id) }}" data-confirm="Remove this person's personal details? Their maintenance records are kept without their name.">

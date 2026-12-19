@@ -54,6 +54,8 @@ class Config:
 
     # Email (optional). Without MAIL_SERVER the emails are written to the log instead.
     MAIL_SERVER = os.environ.get("MAIL_SERVER", "")
+    # Public address of the site, for links in emails sent outside a web request (e.g. `flask housekeeping`)
+    APP_BASE_URL = os.environ.get("APP_BASE_URL", "")
     MAIL_PORT = int(os.environ.get("MAIL_PORT", "587"))
     MAIL_USE_TLS = _bool("MAIL_USE_TLS", True)
     MAIL_USERNAME = os.environ.get("MAIL_USERNAME", "")
@@ -62,6 +64,8 @@ class Config:
 
     APP_NAME = "ResFix"
     ITEMS_PER_PAGE = 15
+    # Close resolved requests nobody confirmed after 7 days; checked at most once an hour while the site is in use
+    AUTO_HOUSEKEEPING = True
 
 
 class DevelopmentConfig(Config):
@@ -74,6 +78,7 @@ class TestingConfig(Config):
     SQLALCHEMY_DATABASE_URI = "sqlite://"
     WTF_CSRF_ENABLED = False
     BCRYPT_LOG_ROUNDS = 4
+    AUTO_HOUSEKEEPING = False
     MAIL_SERVER = ""
 
 

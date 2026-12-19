@@ -156,7 +156,7 @@ def forgot():
         # Same answer either way so the form can't be used to find out who has an account.
         flash("If that email has an account, a reset link is on its way.", "info")
         return redirect(url_for("auth.login"))
-    return render_template("auth/forgot.html", form=form)
+    return render_template("auth/forgot.html", form=form, mail_enabled=bool(current_app.config["MAIL_SERVER"]))
 
 
 @bp.route("/reset/<token>", methods=["GET", "POST"])

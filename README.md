@@ -43,6 +43,8 @@ every repair.
 - Reports: requests by status, category and residence, a 30-day trend, technician performance and repeat-fault hotspots.
 - CSV export, announcements (for example a planned water shutdown), users, residences, rooms and categories,
   an audit log and housekeeping (auto-close of resolved requests nobody confirmed within 7 days).
+- Set a temporary password for a resident who is locked out; when a technician is deactivated their open jobs
+  go back to the queue so nothing is forgotten.
 
 **For everyone**
 - Responsive (phone first), accessible, light and dark themes, printable pages.

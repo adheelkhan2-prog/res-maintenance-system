@@ -8,7 +8,18 @@ from datetime import timedelta
 from sqlalchemy import func
 
 from ..extensions import db
-from ..models import Category, MaintenanceRequest, Priority, Role, Status, StatusChange, User, technician_skills, utcnow
+from ..models import (
+    Category,
+    Comment,
+    MaintenanceRequest,
+    Priority,
+    Role,
+    Status,
+    StatusChange,
+    User,
+    technician_skills,
+    utcnow,
+)
 from .audit import log_action
 from .notify import notify, notify_admins
 
@@ -118,7 +129,8 @@ def assign(req, technician, by_user, note=None):
     return req
 
 
-def change_status(req, new_status, by_user, note=None):
+def change_status(req, new_status, by_user, note=None, assignee_message=None):
+    """assignee_message replaces the technician's generic "is now ..." notification (or None for the default)."""
     if new_status not in Status.ALL:
         raise WorkflowError("Unknown status.")
     if new_status == req.status:
@@ -133,6 +145,7 @@ def change_status(req, new_status, by_user, note=None):
 
     old = req.status
     now = utcnow()
+    assignee = req.assignee  # before an unassign clears it, so the technician still hears about it
     req.status = new_status
     if new_status == Status.IN_PROGRESS and req.started_at is None:
         req.started_at = now
@@ -155,9 +168,48 @@ def change_status(req, new_status, by_user, note=None):
         if note:
             message += f" Note: {note}"
         notify(req.requester, message, req, email_subject=f"Request {req.reference} {label}")
-    if req.assignee is not None and by_user is not None and req.assignee.id != by_user.id:
-        notify(req.assignee, f"{req.reference} is now {label}.", req, email=False)
+    if assignee is not None and (by_user is None or assignee.id != by_user.id):
+        if new_status == Status.SUBMITTED:
+            text = f"{req.reference} was taken off your job list."
+        else:
+            text = assignee_message or f"{req.reference} is now {label}."
+        notify(assignee, text, req, email=False)
     return req
+
+
+def return_to_queue(req, by_user, reason):
+    """Put an open job back in the unassigned queue (its technician left or was deactivated)."""
+    if not req.is_open or req.assigned_to_id is None:
+        return req
+    old = req.status
+    req.status = Status.SUBMITTED
+    req.assigned_to_id = None
+    req.assignee = None
+    req.assigned_at = None
+    _record(req, by_user, old, Status.SUBMITTED, reason)
+    log_action("request.unassign", req, f"{req.reference}: {reason}", user=by_user)
+    notify_admins(f"{req.reference} needs a technician again: {reason}.", req)
+    return req
+
+
+def post_comment(req, author, body, internal=False):
+    """A message on a request (web form or API). Public messages notify the other side."""
+    internal = bool(internal) and not author.is_student
+    comment = Comment(request=req, author_id=author.id, body=body, is_internal=internal)
+    db.session.add(comment)
+    req.updated_at = utcnow()
+    if not internal:
+        if author.id == req.requester_id:
+            if req.assignee is not None:
+                notify(req.assignee, f"New message from the resident on {req.reference}.", req,
+                       email_subject=f"Message on {req.reference}")
+            else:
+                notify_admins(f"New message from the resident on {req.reference}.", req)
+        elif req.requester is not None:
+            notify(req.requester, f"{author.full_name} replied on {req.reference}: {body[:120]}", req,
+                   email_subject=f"New message on {req.reference}")
+    log_action("request.comment", req, "internal" if internal else "public", user=author)
+    return comment
 
 
 def reopen(req, by_user, reason):
@@ -168,7 +220,8 @@ def reopen(req, by_user, reason):
     req.reopen_count += 1
     req.resolved_at = None
     req.set_due_date(utcnow())
-    change_status(req, Status.ASSIGNED, by_user, f"Re-opened by resident: {reason}")
+    change_status(req, Status.ASSIGNED, by_user, f"Re-opened by resident: {reason}",
+                  assignee_message=f"{req.reference} was re-opened by the resident: {reason[:120]}")
     notify_admins(f"{req.reference} was re-opened by the resident.", req)
     return req
 
